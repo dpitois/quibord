@@ -1,9 +1,9 @@
-use anyhow::Result;
-use crossterm::event::{self, Event, KeyCode};
-use std::io::{self, Write};
-use std::panic;
-
+mod app;
 mod terminal;
+mod ui;
+
+use anyhow::Result;
+use std::panic;
 
 fn main() -> Result<()> {
     // Set up panic hook to ensure terminal cleanup
@@ -15,38 +15,11 @@ fn main() -> Result<()> {
 
     terminal::Terminal::init()?;
     
-    let result = run_app();
+    let mut app = app::App::new()?;
+    let result = app.run();
     
     terminal::Terminal::cleanup()?;
-    result
-}
-
-fn run_app() -> Result<()> {
-    let mut _size = terminal::Terminal::size()?;
+    result?;
     
-    loop {
-        // Display instructions
-        print!("\rAppuyez sur 'q' pour quitter...");
-        io::stdout().flush()?;
-        
-        match event::read()? {
-            Event::Key(key_event) => {
-                match key_event.code {
-                    KeyCode::Char('q') => break,
-                    KeyCode::Char(c) => {
-                        print!("\rVous avez appuyé sur: {}    ", c);
-                        io::stdout().flush()?;
-                    }
-                    _ => {}
-                }
-            }
-            Event::Resize(new_width, new_height) => {
-                _size = (new_width, new_height);
-                print!("\rNouvelle taille: {}x{}          ", new_width, new_height);
-                io::stdout().flush()?;
-            }
-            _ => {}
-        }
-    }
     Ok(())
 }

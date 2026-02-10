@@ -162,14 +162,16 @@ impl Default for Theme {
 
 ## 🎓 Critères d'Acceptation
 
-- [ ] L'interface s'affiche avec Ratatui
-- [ ] Layout responsive (3 zones : header, content, footer)
-- [ ] Content divisé en 2 colonnes égales
-- [ ] Bordures et titres visibles
-- [ ] Couleurs appliquées (cyan header, gris footer)
-- [ ] 'q' quitte proprement
-- [ ] Redimensionnement met à jour l'affichage
-- [ ] Pas de flickering
+- [x] L'interface s'affiche avec Ratatui
+- [x] Layout responsive (3 zones : header, content, footer)
+- [x] Content divisé en 2 colonnes égales
+- [x] Bordures et titres visibles
+- [x] Couleurs appliquées (cyan header, gris footer)
+- [x] 'q' quitte proprement
+- [x] Redimensionnement met à jour l'affichage
+- [x] Pas de flickering
+
+**✅ Itération validée le 10/02/2026**
 
 ## 📚 Ressources
 
