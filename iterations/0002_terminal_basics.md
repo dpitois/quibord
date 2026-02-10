@@ -111,13 +111,15 @@ fn run_app() -> Result<()> {
 
 ## 🎓 Critères d'Acceptation
 
-- [ ] Le programme démarre en plein écran alternatif
-- [ ] Les touches tapées ne s'affichent pas (mode raw actif)
-- [ ] Appuyer sur 'q' quitte proprement
-- [ ] Le terminal est restauré après sortie
-- [ ] Les autres touches affichent un message
-- [ ] Redimensionner la fenêtre affiche la nouvelle taille
-- [ ] Pas de pollution du terminal historique après sortie
+- [x] Le programme démarre en plein écran alternatif
+- [x] Les touches tapées ne s'affichent pas (mode raw actif)
+- [x] Appuyer sur 'q' quitte proprement
+- [x] Le terminal est restauré après sortie
+- [x] Les autres touches affichent un message
+- [x] Redimensionner la fenêtre affiche la nouvelle taille
+- [x] Pas de pollution du terminal historique après sortie
+
+**✅ Itération validée le 10/02/2026**
 
 ## 📚 Ressources
 
