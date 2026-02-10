@@ -118,6 +118,10 @@ impl QwertyMode {
         &self.errors
     }
     
+    pub fn get_start_time(&self) -> Option<Instant> {
+        self.start_time
+    }
+    
     pub fn get_user_input(&self) -> &str {
         &self.user_input
     }

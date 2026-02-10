@@ -2,26 +2,28 @@ use crossterm::event::{self, Event, KeyCode};
 use ratatui::{
     backend::CrosstermBackend,
     layout::{Constraint, Direction, Layout},
-    style::{Color, Style},
     widgets::{Block, Borders, Paragraph},
     Terminal,
 };
 use std::io;
 
-use crate::models::{LessonManager, Lesson};
-use crate::modes::{LessonSelection, QwertyMode};
+use crate::models::{LessonManager, Lesson, Session};
+use crate::modes::{LessonSelection, QwertyMode, StatsView};
+use crate::stats_manager::StatsManager;
 use crate::ui::widgets::{KeyboardWidget, TypingArea};
 
 pub struct App {
     terminal: Terminal<CrosstermBackend<io::Stdout>>,
     should_quit: bool,
     lesson_manager: LessonManager,
+    stats_manager: StatsManager,
     current_mode: AppMode,
 }
 
 pub enum AppMode {
     LessonSelection(LessonSelection),
     Qwerty(QwertyMode),
+    Stats(StatsView),
 }
 
 impl App {
@@ -31,6 +33,8 @@ impl App {
         
         let mut lesson_manager = LessonManager::new();
         lesson_manager.load_from_directory("data/lessons")?;
+        
+        let stats_manager = StatsManager::new()?;
         
         // Create lesson selection with cloned lessons
         let lessons: Vec<Lesson> = lesson_manager.get_all_lessons()
@@ -42,6 +46,7 @@ impl App {
             terminal,
             should_quit: false,
             lesson_manager,
+            stats_manager,
             current_mode: AppMode::LessonSelection(LessonSelection::new(lessons)),
         })
     }
@@ -55,6 +60,9 @@ impl App {
                     }
                     AppMode::Qwerty(qwerty_mode) => {
                         Self::render_qwerty_mode(f, qwerty_mode);
+                    }
+                    AppMode::Stats(stats_view) => {
+                        stats_view.render(f, f.size());
                     }
                 }
             })?;
@@ -140,15 +148,15 @@ impl App {
             AppMode::LessonSelection(selection) => {
                 match code {
                     KeyCode::Char('q') => self.should_quit = true,
+                    KeyCode::Char('s') => {
+                        // Show stats
+                        self.current_mode = AppMode::Stats(StatsView::new(&self.stats_manager));
+                    }
                     KeyCode::Down => selection.next(),
                     KeyCode::Up => selection.previous(),
                     KeyCode::Enter => {
                         if let Some(lesson) = selection.selected_lesson() {
                             // Switch to QwertyMode with the selected lesson
-                            let lessons: Vec<Lesson> = self.lesson_manager.get_all_lessons()
-                                .iter()
-                                .map(|l| (*l).clone())
-                                .collect();
                             let lesson_clone = lesson.clone();
                             self.current_mode = AppMode::Qwerty(QwertyMode::new(lesson_clone));
                         }
@@ -166,7 +174,39 @@ impl App {
                     }
                     KeyCode::Enter if qwerty_mode.is_complete() => {
                         if !qwerty_mode.next_exercise() {
-                            // Lesson complete, go back to selection
+                            // Lesson complete, record session and go back to selection
+                            // Extract data before mutable borrow
+                            let wpm = qwerty_mode.calculate_wpm();
+                            let accuracy = qwerty_mode.calculate_accuracy();
+                            let progress = qwerty_mode.get_progress();
+                            let lesson_title = qwerty_mode.get_lesson_title().to_string();
+                            let user_input_len = qwerty_mode.get_user_input().len();
+                            let start_time = qwerty_mode.get_start_time();
+                            let errors: Vec<char> = qwerty_mode.get_error_chars();
+                            
+                            // Create session
+                            let session = Session {
+                                id: uuid::Uuid::new_v4().to_string(),
+                                date: chrono::Utc::now(),
+                                duration_seconds: start_time.map(|t| t.elapsed().as_secs() as u32).unwrap_or(0),
+                                lesson_id: "qwerty_lesson".to_string(),
+                                lesson_title,
+                                exercises_completed: progress.0 as u32,
+                                exercises_total: progress.1 as u32,
+                                wpm_avg: wpm,
+                                wpm_max: wpm,
+                                accuracy_avg: accuracy,
+                                total_characters: user_input_len,
+                                errors: errors.iter().map(|&c| crate::models::KeyError {
+                                    position: 0,
+                                    expected: ' ',
+                                    pressed: c,
+                                    timestamp: chrono::Utc::now(),
+                                    context: "Exercise".to_string(),
+                                }).collect(),
+                            };
+                            self.stats_manager.record_session(session);
+                            
                             let lessons: Vec<Lesson> = self.lesson_manager.get_all_lessons()
                                 .iter()
                                 .map(|l| (*l).clone())
@@ -177,6 +217,19 @@ impl App {
                     KeyCode::Char('r') if qwerty_mode.is_complete() => {
                         qwerty_mode.reset_current_exercise();
                     }
+                    KeyCode::Esc => {
+                        // Go back to lesson selection
+                        let lessons: Vec<Lesson> = self.lesson_manager.get_all_lessons()
+                            .iter()
+                            .map(|l| (*l).clone())
+                            .collect();
+                        self.current_mode = AppMode::LessonSelection(LessonSelection::new(lessons));
+                    }
+                    _ => {}
+                }
+            }
+            AppMode::Stats(_) => {
+                match code {
                     KeyCode::Esc => {
                         // Go back to lesson selection
                         let lessons: Vec<Lesson> = self.lesson_manager.get_all_lessons()

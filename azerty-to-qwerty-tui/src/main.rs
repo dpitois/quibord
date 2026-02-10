@@ -1,6 +1,7 @@
 mod app;
 mod models;
 mod modes;
+mod stats_manager;
 mod terminal;
 mod ui;
 

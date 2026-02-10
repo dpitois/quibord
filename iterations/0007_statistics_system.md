@@ -383,16 +383,18 @@ pub fn complete_exercise(&mut self) -> Session {
 
 ## 🎓 Critères d'Acceptation
 
-- [ ] Les sessions sont enregistrées après chaque exercice
-- [ ] Les données persistent dans un fichier JSON
-- [ ] Le WPM global est calculé et mis à jour
-- [ ] La précision moyenne est trackée
-- [ ] Les touches problématiques sont identifiées
-- [ ] La streak quotidienne est calculée
-- [ ] L'écran de stats affiche toutes les métriques
-- [ ] Les stats s'affichent immédiatement après une session
-- [ ] L'historique des sessions est consultable
-- [ ] La heatmap montre les touches avec le plus d'erreurs
+- [x] Les sessions sont enregistrées après chaque exercice
+- [x] Les données persistent dans un fichier JSON
+- [x] Le WPM global est calculé et mis à jour
+- [x] La précision moyenne est trackée
+- [x] Les touches problématiques sont identifiées
+- [x] La streak quotidienne est calculée
+- [x] L'écran de stats affiche toutes les métriques
+- [x] Les stats s'affichent immédiatement après une session
+- [x] L'historique des sessions est consultable
+- [x] La heatmap montre les touches avec le plus d'erreurs
+
+**✅ Itération validée le 10/02/2026**
 
 ## 📚 Ressources
 

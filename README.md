@@ -125,9 +125,21 @@ cargo run
 
 ## 🎯 Roadmap
 
-- [ ] Itération 1-5 : Foundation + QWERTY basics
-- [ ] Itération 6-10 : Vim introduction + text objects
-- [ ] Itération 11-15 : Mode combiné + release
+### ✅ Itérations Complétées
+
+- [x] **Itération 1** : Initialisation du projet (Cargo, structure, dépendances)
+- [x] **Itération 2** : Gestion du terminal (mode raw, alternate screen, events)
+- [x] **Itération 3** : Intégration Ratatui (layouts, widgets, styles)
+- [x] **Itération 4** : Widget clavier visuel interactif QWERTY
+- [x] **Itération 5** : Structure des leçons et chargement TOML
+- [x] **Itération 6** : Mode QWERTY basique (saisie, WPM, précision)
+- [x] **Itération 7** : Système de statistiques (persistance JSON, heatmap, streaks)
+
+### 🚧 Itérations en Cours / À Venir
+
+- [ ] **Itération 8** : Vim introduction et navigation (hjkl)
+- [ ] **Itération 8-10** : Vim introduction + navigation + text objects
+- [ ] **Itération 11-15** : Mode combiné + release
 
 ---
 
