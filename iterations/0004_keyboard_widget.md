@@ -193,13 +193,15 @@ pub fn handle_typing(&mut self, c: char) {
 
 ## 🎓 Critères d'Acceptation
 
-- [ ] Le clavier QWERTY s'affiche en 4 rangées
-- [ ] La prochaine touche attendue est surlignée en vert
-- [ ] Les erreurs récentes apparaissent en rouge souligné
-- [ ] Le clavier est centré dans sa zone
-- [ ] Bordures et titre "Keyboard" visibles
-- [ ] Les touches sont lisibles même sur petit écran
-- [ ] Le widget se met à jour en temps réel
+- [x] Le clavier QWERTY s'affiche en 4 rangées
+- [x] La prochaine touche attendue est surlignée en vert
+- [x] Les erreurs récentes apparaissent en rouge souligné
+- [x] Le clavier est centré dans sa zone
+- [x] Bordures et titre "Keyboard" visibles
+- [x] Les touches sont lisibles même sur petit écran
+- [x] Le widget se met à jour en temps réel
+
+**✅ Itération validée le 10/02/2026**
 
 ## 📚 Ressources
 
