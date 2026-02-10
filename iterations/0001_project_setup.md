@@ -104,11 +104,13 @@ cargo build --release
 
 ## 🎓 Critères d'Acceptation
 
-- [ ] `cargo build` réussit sans erreur
-- [ ] `cargo run` affiche le message de bienvenue
-- [ ] Tous les fichiers de la structure existent
-- [ ] Dépendances téléchargées et compilées
-- [ ] Pas de warnings critiques
+- [x] `cargo build` réussit sans erreur
+- [x] `cargo run` affiche le message de bienvenue
+- [x] Tous les fichiers de la structure existent
+- [x] Dépendances téléchargées et compilées
+- [x] Pas de warnings critiques
+
+**✅ Itération validée le 10/02/2026**
 
 ## 📚 Ressources
 
