@@ -330,14 +330,16 @@ impl App {
 
 ## 🎓 Critères d'Acceptation
 
-- [ ] Les leçons se chargent depuis les fichiers TOML au démarrage
-- [ ] Structure Lesson/Exercise fonctionnelle
-- [ ] Écran de sélection affiche les leçons par niveau
-- [ ] Navigation ↑↓ fonctionne dans la liste
-- [ ] Enter sélectionne une leçon
-- [ ] Validation des fichiers TOML (erreurs explicites)
-- [ ] Au moins 2 leçons de test chargées
-- [ ] Les métadonnées s'affichent (titre, description, niveau)
+- [x] Les leçons se chargent depuis les fichiers TOML au démarrage
+- [x] Structure Lesson/Exercise fonctionnelle
+- [x] Écran de sélection affiche les leçons par niveau
+- [x] Navigation ↑↓ fonctionne dans la liste
+- [x] Enter sélectionne une leçon
+- [x] Validation des fichiers TOML (erreurs explicites)
+- [x] Au moins 2 leçons de test chargées
+- [x] Les métadonnées s'affichent (titre, description, niveau)
+
+**✅ Itération validée le 10/02/2026**
 
 ## 📚 Ressources
 

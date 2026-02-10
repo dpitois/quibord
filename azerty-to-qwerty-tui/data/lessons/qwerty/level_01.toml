@@ -1,0 +1,29 @@
+id = "qwerty_level_01"
+level = 1
+category = "qwerty_letters"
+title = "Home Row: ASDF JKL;"
+description = "Master the home row keys where your fingers rest"
+target_wpm = 30
+target_accuracy = 95.0
+focus_keys = ['a', 's', 'd', 'f', 'j', 'k', 'l', ';']
+hints = [
+    "Place your left fingers on ASDF",
+    "Place your right fingers on JKL;",
+    "Feel the bumps on F and J keys"
+]
+estimated_duration_minutes = 5
+
+[[exercises]]
+id = "home_row_1"
+content = "asdf asdf asdf jkl; jkl; asdf jkl;"
+display_mode = "type_to_copy"
+
+[[exercises]]
+id = "home_row_2"
+content = "sad fad lad dad; ask flask fall;"
+display_mode = "type_to_copy"
+
+[[exercises]]
+id = "home_row_3"
+content = "a j; s k; d l; f f; j a; k s; l d; ; f"
+display_mode = "type_to_copy"

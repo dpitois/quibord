@@ -1,0 +1,32 @@
+id = "qwerty_level_05"
+level = 5
+category = "qwerty_problematic"
+title = "AZERTY Problematic Keys"
+description = "Practice keys that change position between AZERTY and QWERTY"
+target_wpm = 40
+target_accuracy = 90.0
+focus_keys = ['a', 'q', 'z', 'w', 'm', ';']
+hints = [
+    "A is now to the LEFT of Q",
+    "Z and W are swapped",
+    "M moved to the bottom row, semicolon took its place"
+]
+estimated_duration_minutes = 10
+
+[[exercises]]
+id = "prob_aq_1"
+content = "aqua quality zap wizard amaze queen query"
+display_mode = "type_to_copy"
+hint = "Watch out for A and Q positions!"
+
+[[exercises]]
+id = "prob_zw_1"
+content = "zoom wave zone wasp wizard zombie zealous"
+display_mode = "type_to_copy"
+hint = "Z and W are swapped compared to AZERTY"
+
+[[exercises]]
+id = "prob_m_1"
+content = "machine; machine; maison; maison; moment; moment;"
+display_mode = "type_to_copy"
+hint = "M is now near the comma"

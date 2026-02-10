@@ -1,4 +1,6 @@
 mod app;
+mod models;
+mod modes;
 mod terminal;
 mod ui;
 
