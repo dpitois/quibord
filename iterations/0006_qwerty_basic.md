@@ -331,19 +331,21 @@ pub enum QwertyAction {
 
 ## 🎓 Critères d'Acceptation
 
-- [ ] Le texte à taper s'affiche correctement
-- [ ] Les caractères corrects apparaissent en vert
-- [ ] Les erreurs apparaissent en rouge souligné
-- [ ] Le caractère attendu est surligné en jaune
-- [ ] Le WPM se met à jour en temps réel
-- [ ] La précision est calculée correctement
-- [ ] Backspace fonctionne pour corriger
-- [ ] Le clavier montre la prochaine touche
-- [ ] Les erreurs apparaissent sur le clavier
-- [ ] Message de fin d'exercice
-- [ ] Passage à l'exercice suivant avec Enter
-- [ ] Recommencer avec 'R'
-- [ ] Retour au menu avec Escape
+- [x] Le texte à taper s'affiche correctement
+- [x] Les caractères corrects apparaissent en vert
+- [x] Les erreurs apparaissent en rouge souligné
+- [x] Le caractère attendu est surligné en jaune
+- [x] Le WPM se met à jour en temps réel
+- [x] La précision est calculée correctement
+- [x] Backspace fonctionne pour corriger
+- [x] Le clavier montre la prochaine touche
+- [x] Les erreurs apparaissent sur le clavier
+- [x] Message de fin d'exercice
+- [x] Passage à l'exercice suivant avec Enter
+- [x] Recommencer avec 'R'
+- [x] Retour au menu avec Escape
+
+**✅ Itération validée le 10/02/2026**
 
 ## 📚 Ressources
 
