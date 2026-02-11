@@ -20,6 +20,7 @@ config/user.toml
 # Logs
 *.log
 logs/
+*-log.txt
 
 # Test artifacts
 *.profraw

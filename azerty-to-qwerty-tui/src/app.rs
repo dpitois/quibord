@@ -147,7 +147,7 @@ impl App {
             .direction(Direction::Vertical)
             .constraints([
                 Constraint::Length(3), // Header avec info leçon
-                Constraint::Min(10),   // Contenu Vim
+                Constraint::Min(10),   // Contenu Vim + Task panel
                 Constraint::Length(3), // Cheat sheet
                 Constraint::Length(3), // Footer
             ])
@@ -177,10 +177,19 @@ impl App {
         let header = Paragraph::new(header_text).block(Block::default().borders(Borders::ALL));
         frame.render_widget(header, main_layout[0]);
 
-        // Zone de contenu Vim
+        // Layout horizontal pour l'éditeur Vim (gauche) et le panel d'info (droite)
+        let content_layout = Layout::default()
+            .direction(Direction::Horizontal)
+            .constraints([
+                Constraint::Percentage(70), // Éditeur Vim
+                Constraint::Percentage(30), // Panel de description
+            ])
+            .split(main_layout[1]);
+
+        // Zone de contenu Vim (gauche)
         let content_block = Block::default().title("Vim Editor").borders(Borders::ALL);
-        let content_area = content_block.inner(main_layout[1]);
-        frame.render_widget(content_block, main_layout[1]);
+        let content_area = content_block.inner(content_layout[0]);
+        frame.render_widget(content_block, content_layout[0]);
 
         let vim_content = VimContentWidget::new(
             vim_mode.content(),
@@ -188,6 +197,26 @@ impl App {
             vim_mode.vim_state().mode,
         );
         frame.render_widget(vim_content, content_area);
+
+        // Panel de description (droite)
+        let task_text = exercise.task.as_deref().unwrap_or("No task description");
+        let hint_text = exercise.hint.as_deref().unwrap_or("");
+
+        let info_text = format!(
+            "Task:\n{}\n\nHint:\n{}",
+            task_text,
+            if hint_text.is_empty() {
+                "No hint available"
+            } else {
+                hint_text
+            }
+        );
+
+        let info_block = Block::default()
+            .title("Exercise Info")
+            .borders(Borders::ALL);
+        let info_paragraph = Paragraph::new(info_text).block(info_block);
+        frame.render_widget(info_paragraph, content_layout[1]);
 
         // Cheat sheet
         let cheat_text = match vim_mode.vim_state().mode {

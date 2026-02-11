@@ -66,10 +66,18 @@ impl VimLessonMode {
             }
             VimMode::Insert => {
                 if c == '\x1b' {
-                    // Escape
+                    // Escape - return to normal mode and check completion
                     self.vim_state.enter_normal_mode();
+                    self.check_completion();
+                    if self.completed {
+                        return VimAction::ExerciseComplete;
+                    }
                 } else {
                     self.insert_char(c);
+                    self.check_completion();
+                    if self.completed {
+                        return VimAction::ExerciseComplete;
+                    }
                 }
             }
             VimMode::Command => {
@@ -111,6 +119,10 @@ impl VimLessonMode {
                 VimMode::Insert | VimMode::Visual | VimMode::Command => {
                     self.vim_state.enter_normal_mode();
                     self.vim_state.command_buffer.clear();
+                    self.check_completion();
+                    if self.completed {
+                        return VimAction::ExerciseComplete;
+                    }
                     VimAction::Continue
                 }
             },

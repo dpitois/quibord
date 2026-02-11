@@ -78,6 +78,9 @@ impl LessonManager {
     }
 
     pub fn get_all_lessons(&self) -> Vec<&Lesson> {
-        self.lessons.values().collect()
+        // Return lessons sorted by level
+        let mut lessons: Vec<&Lesson> = self.lessons.values().collect();
+        lessons.sort_by_key(|l| l.level);
+        lessons
     }
 }
