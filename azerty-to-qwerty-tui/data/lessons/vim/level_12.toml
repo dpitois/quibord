@@ -1,0 +1,32 @@
+id = "vim_level_12"
+level = 12
+category = "vim_navigation"
+title = "Word Motions"
+description = "Navigate faster with word motions: w, b, e"
+target_wpm = 0
+target_accuracy = 100.0
+hints = [
+    "w = jump to next word",
+    "b = jump to previous word",
+    "e = jump to end of word"
+]
+estimated_duration_minutes = 10
+
+[[exercises]]
+id = "word_motions_basic"
+content = """Navigate to the X using word motions
+
+Start: @ move to next words until you reach X
+word1 word2 word3 word4 X word6
+"""
+display_mode = "vim_navigation"
+hint = "Use w to jump from word to word"
+
+[[exercises]]
+id = "word_motions_back"
+content = """Go back to the X
+
+Start: @ here are some words X more words here
+"""
+display_mode = "vim_navigation"
+hint = "Use b to go back to previous words"

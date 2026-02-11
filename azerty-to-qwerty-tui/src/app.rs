@@ -7,10 +7,10 @@ use ratatui::{
 };
 use std::io;
 
-use crate::models::{LessonManager, Lesson, Session};
-use crate::modes::{LessonSelection, QwertyMode, StatsView};
+use crate::models::{Lesson, LessonCategory, LessonManager, Session};
+use crate::modes::{LessonSelection, QwertyMode, StatsView, VimAction, VimLessonMode};
 use crate::stats_manager::StatsManager;
-use crate::ui::widgets::{KeyboardWidget, TypingArea};
+use crate::ui::widgets::{KeyboardWidget, TypingArea, VimContentWidget};
 
 pub struct App {
     terminal: Terminal<CrosstermBackend<io::Stdout>>,
@@ -23,6 +23,7 @@ pub struct App {
 pub enum AppMode {
     LessonSelection(LessonSelection),
     Qwerty(QwertyMode),
+    Vim(VimLessonMode),
     Stats(StatsView),
 }
 
@@ -30,18 +31,19 @@ impl App {
     pub fn new() -> anyhow::Result<Self> {
         let backend = CrosstermBackend::new(io::stdout());
         let terminal = Terminal::new(backend)?;
-        
+
         let mut lesson_manager = LessonManager::new();
         lesson_manager.load_from_directory("data/lessons")?;
-        
+
         let stats_manager = StatsManager::new()?;
-        
+
         // Create lesson selection with cloned lessons
-        let lessons: Vec<Lesson> = lesson_manager.get_all_lessons()
+        let lessons: Vec<Lesson> = lesson_manager
+            .get_all_lessons()
             .iter()
             .map(|l| (*l).clone())
             .collect();
-        
+
         Ok(Self {
             terminal,
             should_quit: false,
@@ -50,41 +52,42 @@ impl App {
             current_mode: AppMode::LessonSelection(LessonSelection::new(lessons)),
         })
     }
-    
+
     pub fn run(&mut self) -> anyhow::Result<()> {
         while !self.should_quit {
-            self.terminal.draw(|f| {
-                match &self.current_mode {
-                    AppMode::LessonSelection(selection) => {
-                        selection.render(f, f.size());
-                    }
-                    AppMode::Qwerty(qwerty_mode) => {
-                        Self::render_qwerty_mode(f, qwerty_mode);
-                    }
-                    AppMode::Stats(stats_view) => {
-                        stats_view.render(f, f.size());
-                    }
+            self.terminal.draw(|f| match &self.current_mode {
+                AppMode::LessonSelection(selection) => {
+                    selection.render(f, f.size());
+                }
+                AppMode::Qwerty(qwerty_mode) => {
+                    Self::render_qwerty_mode(f, qwerty_mode);
+                }
+                AppMode::Vim(vim_mode) => {
+                    Self::render_vim_mode(f, vim_mode);
+                }
+                AppMode::Stats(stats_view) => {
+                    stats_view.render(f, f.size());
                 }
             })?;
-            
+
             if let Event::Key(key) = event::read()? {
-                self.handle_key(key.code)?;
+                self.handle_key_event(key)?;
             }
         }
         Ok(())
     }
-    
+
     fn render_qwerty_mode(frame: &mut ratatui::Frame, qwerty_mode: &QwertyMode) {
         let main_layout = Layout::default()
             .direction(Direction::Vertical)
             .constraints([
-                Constraint::Length(3),   // Header avec stats
-                Constraint::Min(5),      // Texte à taper
-                Constraint::Length(12),  // Clavier
-                Constraint::Length(3),   // Footer
+                Constraint::Length(3),  // Header avec stats
+                Constraint::Min(5),     // Texte à taper
+                Constraint::Length(12), // Clavier
+                Constraint::Length(3),  // Footer
             ])
             .split(frame.size());
-        
+
         // Header avec stats
         let wpm = qwerty_mode.calculate_wpm();
         let accuracy = qwerty_mode.calculate_accuracy();
@@ -97,11 +100,10 @@ impl App {
             current,
             total
         );
-        
-        let header = Paragraph::new(header_text)
-            .block(Block::default().borders(Borders::ALL));
+
+        let header = Paragraph::new(header_text).block(Block::default().borders(Borders::ALL));
         frame.render_widget(header, main_layout[0]);
-        
+
         // Zone de texte
         let exercise = qwerty_mode.current_exercise();
         let text_block = Block::default()
@@ -109,44 +111,130 @@ impl App {
             .borders(Borders::ALL);
         let text_area = text_block.inner(main_layout[1]);
         frame.render_widget(text_block, main_layout[1]);
-        
-        let typing_area = TypingArea::new(
-            &exercise.content,
-            qwerty_mode.get_user_input()
-        );
+
+        let typing_area = TypingArea::new(&exercise.content, qwerty_mode.get_user_input());
         frame.render_widget(typing_area, text_area);
-        
+
         // Clavier
         let next_key = qwerty_mode.get_next_key();
         let error_chars = qwerty_mode.get_error_chars();
-        
+
         let keyboard = KeyboardWidget::new()
             .highlight(next_key.unwrap_or(' '))
             .with_errors(error_chars);
-        
-        let keyboard_block = Block::default()
-            .title("Keyboard")
-            .borders(Borders::ALL);
+
+        let keyboard_block = Block::default().title("Keyboard").borders(Borders::ALL);
         let keyboard_area = keyboard_block.inner(main_layout[2]);
         frame.render_widget(keyboard_block, main_layout[2]);
         frame.render_widget(keyboard, keyboard_area);
-        
+
         // Footer
         let footer_text = if qwerty_mode.is_complete() {
             "Exercise complete! Press Enter for next, R to retry, Esc to menu"
         } else {
             "Type the text above | Esc: Menu | Backspace: Delete"
         };
-        
-        let footer = Paragraph::new(footer_text)
-            .block(Block::default().borders(Borders::ALL));
+
+        let footer = Paragraph::new(footer_text).block(Block::default().borders(Borders::ALL));
         frame.render_widget(footer, main_layout[3]);
     }
-    
-    fn handle_key(&mut self, code: KeyCode) -> anyhow::Result<()> {
+
+    fn render_vim_mode(frame: &mut ratatui::Frame, vim_mode: &VimLessonMode) {
+        use ratatui::layout::{Constraint, Direction, Layout};
+        use ratatui::widgets::{Block, Borders, Paragraph};
+
+        let main_layout = Layout::default()
+            .direction(Direction::Vertical)
+            .constraints([
+                Constraint::Length(3), // Header avec info leçon
+                Constraint::Min(10),   // Contenu Vim
+                Constraint::Length(3), // Cheat sheet
+                Constraint::Length(3), // Footer
+            ])
+            .split(frame.size());
+
+        // Header avec stats
+        let exercise = vim_mode.current_exercise();
+        let progress = format!(
+            "{}/{}",
+            vim_mode.current_exercise_idx() + 1,
+            vim_mode.total_exercises()
+        );
+        let mode_indicator = match vim_mode.vim_state().mode {
+            crate::models::vim_state::VimMode::Normal => "NORMAL",
+            crate::models::vim_state::VimMode::Insert => "INSERT",
+            crate::models::vim_state::VimMode::Visual => "VISUAL",
+            crate::models::vim_state::VimMode::Command => "COMMAND",
+        };
+
+        let header_text = format!(
+            "{} | Exercise: {} | Mode: {}",
+            vim_mode.lesson().title,
+            progress,
+            mode_indicator
+        );
+
+        let header = Paragraph::new(header_text).block(Block::default().borders(Borders::ALL));
+        frame.render_widget(header, main_layout[0]);
+
+        // Zone de contenu Vim
+        let content_block = Block::default().title("Vim Editor").borders(Borders::ALL);
+        let content_area = content_block.inner(main_layout[1]);
+        frame.render_widget(content_block, main_layout[1]);
+
+        let vim_content = VimContentWidget::new(
+            vim_mode.content(),
+            vim_mode.vim_state().cursor_position,
+            vim_mode.vim_state().mode,
+        );
+        frame.render_widget(vim_content, content_area);
+
+        // Cheat sheet
+        let cheat_text = match vim_mode.vim_state().mode {
+            crate::models::vim_state::VimMode::Normal => {
+                "hjkl:nav | i:insert | v:visual | ::command | w/b/e:words"
+            }
+            crate::models::vim_state::VimMode::Insert => "ESC:normal | Type to insert",
+            crate::models::vim_state::VimMode::Visual => {
+                "ESC:normal | d:delete | y:yank | c:change"
+            }
+            crate::models::vim_state::VimMode::Command => "ESC:cancel | Enter:execute",
+        };
+        let cheat_block = Block::default().title("Cheat Sheet").borders(Borders::ALL);
+        let cheat_paragraph = Paragraph::new(cheat_text).block(cheat_block);
+        frame.render_widget(cheat_paragraph, main_layout[2]);
+
+        // Footer
+        let footer_text: String = if vim_mode.is_completed() {
+            "Exercise complete! Press Enter for next, Esc to menu".to_string()
+        } else {
+            match vim_mode.vim_state().mode {
+                crate::models::vim_state::VimMode::Normal => {
+                    "hjkl: navigate | i: insert | ::command | Esc: menu".to_string()
+                }
+                crate::models::vim_state::VimMode::Insert => {
+                    "Type to insert | Esc: normal mode".to_string()
+                }
+                crate::models::vim_state::VimMode::Visual => {
+                    "Visual mode | Esc: normal".to_string()
+                }
+                crate::models::vim_state::VimMode::Command => {
+                    let cmd = &vim_mode.vim_state().command_buffer;
+                    format!(":{} | Enter: execute | Esc: cancel", cmd)
+                }
+            }
+        };
+
+        let footer = Paragraph::new(footer_text).block(Block::default().borders(Borders::ALL));
+        frame.render_widget(footer, main_layout[3]);
+    }
+
+    fn handle_key_event(&mut self, key: crossterm::event::KeyEvent) -> anyhow::Result<()> {
+        use crossterm::event::KeyCode;
+
         match &mut self.current_mode {
             AppMode::LessonSelection(selection) => {
-                match code {
+                match key.code {
                     KeyCode::Char('q') => self.should_quit = true,
                     KeyCode::Char('s') => {
                         // Show stats
@@ -156,16 +244,28 @@ impl App {
                     KeyCode::Up => selection.previous(),
                     KeyCode::Enter => {
                         if let Some(lesson) = selection.selected_lesson() {
-                            // Switch to QwertyMode with the selected lesson
+                            // Switch to appropriate mode based on lesson category
                             let lesson_clone = lesson.clone();
-                            self.current_mode = AppMode::Qwerty(QwertyMode::new(lesson_clone));
+                            match lesson.category {
+                                LessonCategory::VimNavigation
+                                | LessonCategory::VimEditing
+                                | LessonCategory::VimTextObjects
+                                | LessonCategory::VimAdvanced => {
+                                    self.current_mode =
+                                        AppMode::Vim(VimLessonMode::new(lesson_clone));
+                                }
+                                _ => {
+                                    self.current_mode =
+                                        AppMode::Qwerty(QwertyMode::new(lesson_clone));
+                                }
+                            }
                         }
                     }
                     _ => {}
                 }
             }
             AppMode::Qwerty(qwerty_mode) => {
-                match code {
+                match key.code {
                     KeyCode::Char(c) if !qwerty_mode.is_complete() => {
                         qwerty_mode.handle_input(c);
                     }
@@ -175,7 +275,6 @@ impl App {
                     KeyCode::Enter if qwerty_mode.is_complete() => {
                         if !qwerty_mode.next_exercise() {
                             // Lesson complete, record session and go back to selection
-                            // Extract data before mutable borrow
                             let wpm = qwerty_mode.calculate_wpm();
                             let accuracy = qwerty_mode.calculate_accuracy();
                             let progress = qwerty_mode.get_progress();
@@ -183,12 +282,13 @@ impl App {
                             let user_input_len = qwerty_mode.get_user_input().len();
                             let start_time = qwerty_mode.get_start_time();
                             let errors: Vec<char> = qwerty_mode.get_error_chars();
-                            
-                            // Create session
+
                             let session = Session {
                                 id: uuid::Uuid::new_v4().to_string(),
                                 date: chrono::Utc::now(),
-                                duration_seconds: start_time.map(|t| t.elapsed().as_secs() as u32).unwrap_or(0),
+                                duration_seconds: start_time
+                                    .map(|t| t.elapsed().as_secs() as u32)
+                                    .unwrap_or(0),
                                 lesson_id: "qwerty_lesson".to_string(),
                                 lesson_title,
                                 exercises_completed: progress.0 as u32,
@@ -197,29 +297,36 @@ impl App {
                                 wpm_max: wpm,
                                 accuracy_avg: accuracy,
                                 total_characters: user_input_len,
-                                errors: errors.iter().map(|&c| crate::models::KeyError {
-                                    position: 0,
-                                    expected: ' ',
-                                    pressed: c,
-                                    timestamp: chrono::Utc::now(),
-                                    context: "Exercise".to_string(),
-                                }).collect(),
+                                errors: errors
+                                    .iter()
+                                    .map(|&c| crate::models::KeyError {
+                                        position: 0,
+                                        expected: ' ',
+                                        pressed: c,
+                                        timestamp: chrono::Utc::now(),
+                                        context: "Exercise".to_string(),
+                                    })
+                                    .collect(),
                             };
                             self.stats_manager.record_session(session);
-                            
-                            let lessons: Vec<Lesson> = self.lesson_manager.get_all_lessons()
+
+                            let lessons: Vec<Lesson> = self
+                                .lesson_manager
+                                .get_all_lessons()
                                 .iter()
                                 .map(|l| (*l).clone())
                                 .collect();
-                            self.current_mode = AppMode::LessonSelection(LessonSelection::new(lessons));
+                            self.current_mode =
+                                AppMode::LessonSelection(LessonSelection::new(lessons));
                         }
                     }
                     KeyCode::Char('r') if qwerty_mode.is_complete() => {
                         qwerty_mode.reset_current_exercise();
                     }
                     KeyCode::Esc => {
-                        // Go back to lesson selection
-                        let lessons: Vec<Lesson> = self.lesson_manager.get_all_lessons()
+                        let lessons: Vec<Lesson> = self
+                            .lesson_manager
+                            .get_all_lessons()
                             .iter()
                             .map(|l| (*l).clone())
                             .collect();
@@ -228,19 +335,45 @@ impl App {
                     _ => {}
                 }
             }
-            AppMode::Stats(_) => {
-                match code {
-                    KeyCode::Esc => {
-                        // Go back to lesson selection
-                        let lessons: Vec<Lesson> = self.lesson_manager.get_all_lessons()
+            AppMode::Vim(vim_mode) => {
+                match vim_mode.handle_key_event(key) {
+                    VimAction::Continue => {}
+                    VimAction::ExerciseComplete => {
+                        // Just wait for Enter to be pressed
+                    }
+                    VimAction::LessonComplete => {
+                        // Record session and go back
+                        let lessons: Vec<Lesson> = self
+                            .lesson_manager
+                            .get_all_lessons()
                             .iter()
                             .map(|l| (*l).clone())
                             .collect();
                         self.current_mode = AppMode::LessonSelection(LessonSelection::new(lessons));
                     }
-                    _ => {}
+                    VimAction::BackToMenu => {
+                        let lessons: Vec<Lesson> = self
+                            .lesson_manager
+                            .get_all_lessons()
+                            .iter()
+                            .map(|l| (*l).clone())
+                            .collect();
+                        self.current_mode = AppMode::LessonSelection(LessonSelection::new(lessons));
+                    }
                 }
             }
+            AppMode::Stats(_) => match key.code {
+                KeyCode::Esc => {
+                    let lessons: Vec<Lesson> = self
+                        .lesson_manager
+                        .get_all_lessons()
+                        .iter()
+                        .map(|l| (*l).clone())
+                        .collect();
+                    self.current_mode = AppMode::LessonSelection(LessonSelection::new(lessons));
+                }
+                _ => {}
+            },
         }
         Ok(())
     }

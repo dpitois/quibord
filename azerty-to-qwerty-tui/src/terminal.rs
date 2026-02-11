@@ -12,13 +12,13 @@ impl Terminal {
         stdout().execute(EnterAlternateScreen)?;
         Ok(())
     }
-    
+
     pub fn cleanup() -> io::Result<()> {
         stdout().execute(LeaveAlternateScreen)?;
         disable_raw_mode()?;
         Ok(())
     }
-    
+
     pub fn size() -> io::Result<(u16, u16)> {
         crossterm::terminal::size()
     }

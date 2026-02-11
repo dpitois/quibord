@@ -1,10 +1,10 @@
+use anyhow::{Context, Result};
+use chrono::Utc;
+use directories::ProjectDirs;
 use std::fs;
 use std::path::PathBuf;
-use anyhow::{Context, Result};
-use directories::ProjectDirs;
-use chrono::Utc;
 
-use crate::models::stats::{UserProgress, CurrentLevel, GlobalStats, Session, KeyStat};
+use crate::models::stats::{CurrentLevel, GlobalStats, KeyStat, Session, UserProgress};
 
 pub struct StatsManager {
     progress: UserProgress,
@@ -21,30 +21,30 @@ impl StatsManager {
                 .context("Could not determine project directories")?;
             proj_dirs.data_dir().join("progress.json")
         };
-        
+
         // Ensure parent directory exists
         if let Some(parent) = data_path.parent() {
             fs::create_dir_all(parent)?;
         }
-        
+
         let progress = if data_path.exists() {
             Self::load_progress(&data_path)?
         } else {
             Self::create_default_progress()
         };
-        
+
         Ok(Self {
             progress,
             data_path,
         })
     }
-    
+
     fn load_progress(path: &PathBuf) -> Result<UserProgress> {
         let content = fs::read_to_string(path)?;
         let progress: UserProgress = serde_json::from_str(&content)?;
         Ok(progress)
     }
-    
+
     fn create_default_progress() -> UserProgress {
         let now = Utc::now();
         UserProgress {
@@ -62,34 +62,34 @@ impl StatsManager {
             best_streak: 0,
         }
     }
-    
+
     pub fn save(&self) -> Result<()> {
         let json = serde_json::to_string_pretty(&self.progress)?;
         fs::write(&self.data_path, json)?;
         Ok(())
     }
-    
+
     pub fn record_session(&mut self, session: Session) {
         // Mettre à jour la streak
         self.update_streak(&session.date);
-        
+
         // Mettre à jour les stats globales
         self.update_global_stats(&session);
-        
+
         // Ajouter la session
         self.progress.sessions.push(session);
         self.progress.last_session = Utc::now();
-        
+
         // Sauvegarder
         let _ = self.save();
     }
-    
+
     fn update_streak(&mut self, _session_date: &chrono::DateTime<Utc>) {
         use chrono::Datelike;
-        
+
         let today = Utc::now().date_naive();
         let last_date = self.progress.last_session.date_naive();
-        
+
         if last_date == today {
             // Même jour, pas de changement
         } else if last_date.succ_opt() == Some(today) {
@@ -103,62 +103,65 @@ impl StatsManager {
             self.progress.streak_days = 1;
         }
     }
-    
+
     fn update_global_stats(&mut self, session: &Session) {
         let stats = &mut self.progress.global_stats;
-        
+
         stats.total_sessions += 1;
         stats.total_time_minutes += session.duration_seconds / 60;
         stats.total_exercises_completed += session.exercises_completed;
         stats.total_characters_typed += session.total_characters;
-        
+
         // Mise à jour WPM
         if session.wpm_max > stats.qwerty_wpm_best {
             stats.qwerty_wpm_best = session.wpm_max;
         }
-        
+
         // Calcul moyenne pondérée pour current
         let total_chars = stats.total_characters_typed as f64;
         if total_chars > 0.0 {
-            stats.qwerty_wpm_current = 
-                (stats.qwerty_wpm_current * (total_chars - session.total_characters as f64) 
-                + session.wpm_avg * session.total_characters as f64) / total_chars;
+            stats.qwerty_wpm_current = (stats.qwerty_wpm_current
+                * (total_chars - session.total_characters as f64)
+                + session.wpm_avg * session.total_characters as f64)
+                / total_chars;
         }
-        
+
         // Mise à jour accuracy
         if session.accuracy_avg > stats.accuracy_best {
             stats.accuracy_best = session.accuracy_avg;
         }
-        
+
         // Calcul accuracy moyenne
         let total_sessions = stats.total_sessions as f64;
         if total_sessions > 0.0 {
-            stats.accuracy_current = 
-                (stats.accuracy_current * (total_sessions - 1.0) + session.accuracy_avg) / total_sessions;
+            stats.accuracy_current = (stats.accuracy_current * (total_sessions - 1.0)
+                + session.accuracy_avg)
+                / total_sessions;
         }
-        
+
         // Mise à jour des touches problématiques
         self.update_problematic_keys(session);
     }
-    
+
     fn update_problematic_keys(&mut self, session: &Session) {
         let stats = &mut self.progress.global_stats;
-        
+
         // Créer une map temporaire pour les erreurs de cette session
         let mut session_errors: HashMap<char, (u32, u32)> = HashMap::new();
-        
+
         for error in &session.errors {
             let entry = session_errors.entry(error.expected).or_insert((0, 0));
             entry.0 += 1; // error_count
             entry.1 += 1; // total_presses (on compte aussi les erreurs comme presses)
         }
-        
+
         // Mettre à jour les stats globales des touches
         for (key, (errors, presses)) in session_errors {
             if let Some(existing) = stats.problematic_keys.iter_mut().find(|k| k.key == key) {
                 existing.error_count += errors;
                 existing.total_presses += presses;
-                existing.accuracy = 1.0 - (existing.error_count as f64 / existing.total_presses as f64);
+                existing.accuracy =
+                    1.0 - (existing.error_count as f64 / existing.total_presses as f64);
             } else {
                 stats.problematic_keys.push(KeyStat {
                     key,
@@ -169,22 +172,26 @@ impl StatsManager {
             }
         }
     }
-    
+
     pub fn get_progress(&self) -> &UserProgress {
         &self.progress
     }
-    
+
     pub fn get_problematic_keys(&self, top_n: usize) -> Vec<&KeyStat> {
-        let mut keys: Vec<_> = self.progress.global_stats.problematic_keys.iter()
+        let mut keys: Vec<_> = self
+            .progress
+            .global_stats
+            .problematic_keys
+            .iter()
             .filter(|k| k.total_presses > 10) // Minimum d'échantillon
             .collect();
-        
+
         keys.sort_by(|a, b| {
             let a_rate = a.error_count as f64 / a.total_presses as f64;
             let b_rate = b.error_count as f64 / b.total_presses as f64;
             b_rate.partial_cmp(&a_rate).unwrap()
         });
-        
+
         keys.into_iter().take(top_n).collect()
     }
 }

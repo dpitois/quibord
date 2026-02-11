@@ -19,13 +19,14 @@ impl LessonSelection {
             selected: 0,
         }
     }
-    
+
     pub fn render(&self, frame: &mut Frame, area: Rect) {
         let block = Block::default()
             .title("Select a Lesson")
             .borders(Borders::ALL);
-        
-        let items: Vec<ListItem> = self.lessons
+
+        let items: Vec<ListItem> = self
+            .lessons
             .iter()
             .enumerate()
             .map(|(i, lesson)| {
@@ -34,25 +35,25 @@ impl LessonSelection {
                 } else {
                     Style::default()
                 };
-                
-                ListItem::new(format!("{:2}. {} - {}", 
-                    lesson.level, 
-                    lesson.title,
-                    lesson.description
-                )).style(style)
+
+                ListItem::new(format!(
+                    "{:2}. {} - {}",
+                    lesson.level, lesson.title, lesson.description
+                ))
+                .style(style)
             })
             .collect();
-        
+
         let list = List::new(items).block(block);
         frame.render_widget(list, area);
     }
-    
+
     pub fn next(&mut self) {
         if !self.lessons.is_empty() {
             self.selected = (self.selected + 1) % self.lessons.len();
         }
     }
-    
+
     pub fn previous(&mut self) {
         if !self.lessons.is_empty() {
             if self.selected == 0 {
@@ -62,7 +63,7 @@ impl LessonSelection {
             }
         }
     }
-    
+
     pub fn selected_lesson(&self) -> Option<&Lesson> {
         self.lessons.get(self.selected)
     }

@@ -425,17 +425,19 @@ target_line_col = [1, 12]
 
 ## 🎓 Critères d'Acceptation
 
-- [ ] Les exercices Vim se chargent correctement
-- [ ] Le curseur se déplace avec hjkl en mode Normal
-- [ ] 'i' passe en mode Insert (curseur vert)
-- [ ] Escape retourne en mode Normal
-- [ ] Le contenu est modifiable en mode Insert
-- [ ] ':q' et ':w' fonctionnent en mode Command
-- [ ] Le cheat sheet s'affiche et s'adapte au mode
-- [ ] La cible est visible (X verte)
-- [ ] L'exercice se valide quand on atteint la cible
-- [ ] Les numéros de ligne s'affichent
-- [ ] Le mode actuel est visible quelque part
+- [x] Les exercices Vim se chargent correctement
+- [x] Le curseur se déplace avec hjkl en mode Normal
+- [x] 'i' passe en mode Insert (curseur vert)
+- [x] Escape retourne en mode Normal
+- [x] Le contenu est modifiable en mode Insert
+- [x] ':q' et ':w' fonctionnent en mode Command
+- [x] Le cheat sheet s'affiche et s'adapte au mode
+- [x] La cible est visible (X verte)
+- [x] L'exercice se valide quand on atteint la cible
+- [x] Les numéros de ligne s'affichent
+- [x] Le mode actuel est visible quelque part
+
+**✅ Itération validée le 11/02/2026**
 
 ## 📚 Ressources
 

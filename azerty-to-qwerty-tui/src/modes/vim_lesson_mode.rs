@@ -1,0 +1,224 @@
+use crate::models::{
+    vim_state::{VimMode, VimState},
+    Exercise, Lesson,
+};
+use std::time::Instant;
+
+pub struct VimLessonMode {
+    lesson: Lesson,
+    current_exercise_idx: usize,
+    vim_state: VimState,
+    content: Vec<String>,
+    target_position: Option<(usize, usize)>,
+    completed: bool,
+    start_time: Option<Instant>,
+    commands_used: Vec<String>,
+}
+
+pub enum VimAction {
+    Continue,
+    ExerciseComplete,
+    LessonComplete,
+    BackToMenu,
+}
+
+impl VimLessonMode {
+    pub fn new(lesson: Lesson) -> Self {
+        let content = Self::parse_content(&lesson.exercises[0].content);
+        let target = Self::parse_target(&lesson.exercises[0]);
+
+        Self {
+            lesson,
+            current_exercise_idx: 0,
+            vim_state: VimState::new(),
+            content,
+            target_position: target,
+            completed: false,
+            start_time: None,
+            commands_used: Vec::new(),
+        }
+    }
+
+    fn parse_content(content: &str) -> Vec<String> {
+        content.lines().map(|s| s.to_string()).collect()
+    }
+
+    fn parse_target(exercise: &Exercise) -> Option<(usize, usize)> {
+        // La cible sera déterminée par la recherche de 'X' dans le contenu
+        // ou par des métadonnées spécifiques
+        None
+    }
+
+    pub fn handle_input(&mut self, c: char) -> VimAction {
+        if self.start_time.is_none() {
+            self.start_time = Some(Instant::now());
+        }
+
+        match self.vim_state.mode {
+            VimMode::Normal => {
+                let cmd = c.to_string();
+                self.vim_state.handle_normal_command(c, &mut self.content);
+                self.commands_used.push(cmd);
+                self.check_completion();
+                if self.completed {
+                    return VimAction::ExerciseComplete;
+                }
+            }
+            VimMode::Insert => {
+                if c == '\x1b' {
+                    // Escape
+                    self.vim_state.enter_normal_mode();
+                } else {
+                    self.insert_char(c);
+                }
+            }
+            VimMode::Command => {
+                if c == '\x1b' {
+                    // Escape
+                    self.vim_state.enter_normal_mode();
+                    self.vim_state.command_buffer.clear();
+                } else if c == '\n' || c == '\r' {
+                    return self.execute_command();
+                } else {
+                    self.vim_state.command_buffer.push(c);
+                }
+            }
+            _ => {}
+        }
+
+        VimAction::Continue
+    }
+
+    pub fn handle_key_event(&mut self, key: crossterm::event::KeyEvent) -> VimAction {
+        use crossterm::event::{KeyCode, KeyModifiers};
+
+        match key.code {
+            KeyCode::Char(c) => self.handle_input(c),
+            KeyCode::Esc => match self.vim_state.mode {
+                VimMode::Normal => VimAction::BackToMenu,
+                VimMode::Insert | VimMode::Visual | VimMode::Command => {
+                    self.vim_state.enter_normal_mode();
+                    self.vim_state.command_buffer.clear();
+                    VimAction::Continue
+                }
+            },
+            KeyCode::Enter => {
+                if self.vim_state.mode == VimMode::Command {
+                    self.execute_command()
+                } else if self.completed {
+                    if self.next_exercise() {
+                        VimAction::Continue
+                    } else {
+                        VimAction::LessonComplete
+                    }
+                } else {
+                    VimAction::Continue
+                }
+            }
+            _ => VimAction::Continue,
+        }
+    }
+
+    fn insert_char(&mut self, c: char) {
+        let (line, col) = self.vim_state.cursor_position;
+        if line < self.content.len() {
+            let line_content = &mut self.content[line];
+            if col <= line_content.len() {
+                line_content.insert(col, c);
+                self.vim_state.cursor_position.1 += 1;
+            }
+        }
+    }
+
+    fn execute_command(&mut self) -> VimAction {
+        let cmd = &self.vim_state.command_buffer;
+        match cmd.as_str() {
+            "q" | "quit" => {
+                return VimAction::BackToMenu;
+            }
+            "w" | "write" => {
+                // Sauvegarder (pas implémenté pour les leçons)
+            }
+            line if line.starts_with(|c: char| c.is_ascii_digit()) => {
+                // :10 -> aller à la ligne 10
+                if let Ok(num) = line.parse::<usize>() {
+                    self.vim_state.cursor_position.0 = num
+                        .saturating_sub(1)
+                        .min(self.content.len().saturating_sub(1));
+                }
+            }
+            _ => {}
+        }
+        self.vim_state.enter_normal_mode();
+        self.vim_state.command_buffer.clear();
+        VimAction::Continue
+    }
+
+    fn check_completion(&mut self) {
+        // Vérifier si le curseur est sur un 'X' dans le contenu
+        let (line, col) = self.vim_state.cursor_position;
+        if line < self.content.len() {
+            let line_content = &self.content[line];
+            if let Some(ch) = line_content.chars().nth(col) {
+                if ch == 'X' {
+                    self.completed = true;
+                }
+            }
+        }
+
+        // Ou vérifier la position cible si définie
+        if let Some(target) = self.target_position {
+            if self.vim_state.cursor_position == target {
+                self.completed = true;
+            }
+        }
+    }
+
+    fn next_exercise(&mut self) -> bool {
+        if self.current_exercise_idx + 1 < self.lesson.exercises.len() {
+            self.current_exercise_idx += 1;
+            self.reset_current_exercise();
+            true
+        } else {
+            false
+        }
+    }
+
+    fn reset_current_exercise(&mut self) {
+        let exercise = &self.lesson.exercises[self.current_exercise_idx];
+        self.content = Self::parse_content(&exercise.content);
+        self.target_position = Self::parse_target(exercise);
+        self.completed = false;
+        self.start_time = None;
+        self.commands_used.clear();
+        self.vim_state = VimState::new();
+    }
+
+    pub fn current_exercise(&self) -> &Exercise {
+        &self.lesson.exercises[self.current_exercise_idx]
+    }
+
+    pub fn is_completed(&self) -> bool {
+        self.completed
+    }
+
+    pub fn vim_state(&self) -> &VimState {
+        &self.vim_state
+    }
+
+    pub fn content(&self) -> &[String] {
+        &self.content
+    }
+
+    pub fn lesson(&self) -> &Lesson {
+        &self.lesson
+    }
+
+    pub fn current_exercise_idx(&self) -> usize {
+        self.current_exercise_idx
+    }
+
+    pub fn total_exercises(&self) -> usize {
+        self.lesson.exercises.len()
+    }
+}

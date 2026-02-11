@@ -2,7 +2,9 @@
 pub mod lesson;
 pub mod lesson_manager;
 pub mod stats;
+pub mod vim_state;
 
-pub use lesson::{Lesson, LessonCategory, Exercise, DisplayMode};
+pub use lesson::{DisplayMode, Exercise, Lesson, LessonCategory};
 pub use lesson_manager::LessonManager;
-pub use stats::{UserProgress, Session, GlobalStats, KeyError, KeyStat, DailyStat, CurrentLevel};
+pub use stats::{CurrentLevel, DailyStat, GlobalStats, KeyError, KeyStat, Session, UserProgress};
+pub use vim_state::{VimMode, VimState};
