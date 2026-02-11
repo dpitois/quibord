@@ -458,21 +458,21 @@ impl VimLessonMode {
 
 ## 🎓 Critères d'Acceptation
 
-- [ ] 'i', 'I', 'a', 'A', 'o', 'O' fonctionnent correctement
-- [ ] 'x' supprime le caractère sous le curseur
-- [ ] 'dd' supprime toute la ligne
-- [ ] 'dw' supprime jusqu'à la fin du mot
-- [ ] 'd$' supprime jusqu'à la fin de la ligne
-- [ ] 'cw' change le mot et passe en mode Insert
-- [ ] 'cc' change toute la ligne
-- [ ] 'yy' copie la ligne
-- [ ] 'p' colle après le curseur
-- [ ] 'P' colle avant le curseur
-- [ ] 'u' annule la dernière action
-- [ ] Ctrl+R rétablit l'action annulée
-- [ ] 'r' remplace un caractère
-- [ ] Les exercices valident les transformations
-- [ ] Les commandes multi-caractères (dw, cw, etc.) fonctionnent
+- [x] 'i', 'I', 'a', 'A', 'o', 'O' fonctionnent correctement
+- [x] 'x' supprime le caractère sous le curseur
+- [x] 'dd' supprime toute la ligne
+- [x] 'dw' supprime jusqu'à la fin du mot
+- [x] 'd$' supprime jusqu'à la fin de la ligne
+- [x] 'cw' change le mot et passe en mode Insert
+- [x] 'cc' change toute la ligne
+- [x] 'yy' copie la ligne
+- [x] 'p' colle après le curseur
+- [x] 'P' colle avant le curseur
+- [x] 'u' annule la dernière action
+- [x] Ctrl+R rétablit l'action annulée
+- [x] 'r' remplace un caractère
+- [x] Les exercices valident les transformations
+- [x] Les commandes multi-caractères (dw, cw, etc.) fonctionnent
 
 ## 📚 Ressources
 

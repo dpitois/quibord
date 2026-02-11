@@ -1,0 +1,48 @@
+id = "vim_level_16"
+level = 16
+category = "vim_editing"
+title = "Insert Mode Mastery"
+description = "Master all insert mode variations in combination"
+target_wpm = 0
+target_accuracy = 100.0
+hints = [
+    "i = insert at cursor",
+    "I = insert at start of line",
+    "a = append after cursor",
+    "A = append at end of line",
+    "o = open new line below",
+    "O = open new line above"
+]
+estimated_duration_minutes = 10
+
+[[exercises]]
+id = "var_to_const"
+content = """var x = 10
+var y = 20"""
+display_mode = "vim_command"
+task = "Change both 'var' to 'const' using efficient insert commands"
+expected_final_content = """const x = 10
+const y = 20"""
+hint = "Use I to insert at start of line, then cw to change word"
+
+[[exercises]]
+id = "function_completion"
+content = """function add(a, b
+    a + b"""
+display_mode = "vim_command"
+task = "Complete the function: add ')' after parameters and add 'return' before 'a + b'"
+expected_final_content = """function add(a, b)
+    return a + b"""
+hint = "Use A to append ')', then use I on second line to add 'return '"
+
+[[exercises]]
+id = "code_block"
+content = """if (true)
+    console.log("inside");"""
+display_mode = "vim_command"
+task = "Add opening brace ' {' at end of line 1, add '}' on a new line after"
+expected_final_content = """if (true) {
+    console.log("inside");
+}"""
+hint = "Use A on line 1, then go to end of line 2 and use o"
+

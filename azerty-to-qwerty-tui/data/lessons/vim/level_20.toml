@@ -1,0 +1,47 @@
+id = "vim_level_20"
+level = 20
+category = "vim_editing"
+title = "Undo and Redo"
+description = "Fix mistakes with u, Ctrl+R, and repeat with ."
+target_wpm = 0
+target_accuracy = 100.0
+hints = [
+    "u = undo last action",
+    "Ctrl+R = redo (undo the undo)",
+    ". = repeat last change"
+]
+estimated_duration_minutes = 8
+
+[[exercises]]
+id = "undo_mistake"
+content = """Keep this line
+Oops, delete this
+Keep this too"""
+display_mode = "vim_command"
+task = "Accidentally delete the middle line, then undo the deletion"
+expected_final_content = """Keep this line
+Oops, delete this
+Keep this too"""
+hint = "Delete line 2 with dd, then press u to undo"
+
+[[exercises]]
+id = "redo_action"
+content = """line one
+line to remove"""
+display_mode = "vim_command"
+task = "Delete line 2, undo it, then redo the deletion"
+expected_final_content = """line one"""
+hint = "dd to delete, u to undo, Ctrl+R to redo"
+
+[[exercises]]
+id = "repeat_change"
+content = """var x = 1
+var y = 2
+var z = 3"""
+display_mode = "vim_command"
+task = "Change all 'var' to 'const' using the repeat command"
+expected_final_content = """const x = 1
+const y = 2
+const z = 3"""
+hint = "On first 'var', use cw to change to 'const', then go to next 'var' and press ."
+

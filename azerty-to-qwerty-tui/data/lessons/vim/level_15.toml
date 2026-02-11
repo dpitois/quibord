@@ -1,0 +1,45 @@
+id = "vim_level_15"
+level = 15
+category = "vim_editing"
+title = "Opening Lines"
+description = "Use o and O to create new lines"
+target_wpm = 0
+target_accuracy = 100.0
+hints = [
+    "o = open new line below cursor",
+    "O = open new line above cursor",
+    "Both commands put you in insert mode"
+]
+estimated_duration_minutes = 6
+
+[[exercises]]
+id = "open_below"
+content = """line 1
+line 3"""
+display_mode = "vim_command"
+task = "Insert 'line 2' between the two lines"
+expected_final_content = """line 1
+line 2
+line 3"""
+hint = "Go to line 1, press o, type 'line 2'"
+
+[[exercises]]
+id = "open_above"
+content = """second"""
+display_mode = "vim_command"
+task = "Add 'first' before 'second'"
+expected_final_content = """first
+second"""
+hint = "Use O to open a line above"
+
+[[exercises]]
+id = "add_comments"
+content = """def hello():
+    print("world")"""
+display_mode = "vim_command"
+task = "Add a blank comment line above the function definition"
+expected_final_content = """#
+def hello():
+    print("world")"""
+hint = "Use O to add a line above, then type #"
+

@@ -134,12 +134,16 @@ cargo run
 - [x] **Itération 5** : Structure des leçons et chargement TOML
 - [x] **Itération 6** : Mode QWERTY basique (saisie, WPM, précision)
 - [x] **Itération 7** : Système de statistiques (persistance JSON, heatmap, streaks)
+- [x] **Itération 8** : Vim introduction et navigation (hjkl)
+- [x] **Itération 9** : Vim édition (insertion, suppression, changement, undo/redo)
 
 ### 🚧 Itérations en Cours / À Venir
 
-- [ ] **Itération 8** : Vim introduction et navigation (hjkl)
-- [ ] **Itération 8-10** : Vim introduction + navigation + text objects
-- [ ] **Itération 11-15** : Mode combiné + release
+- [ ] **Itération 10** : Vim text objects (iw, a", i{, etc.)
+- [ ] **Itération 11-12** : Vim avancé (recherche, substitutions, macros)
+- [ ] **Itération 13** : Configuration et personnalisation
+- [ ] **Itération 14** : Tests et polish
+- [ ] **Itération 15** : Release
 
 ---
 

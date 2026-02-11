@@ -1,0 +1,51 @@
+id = "vim_level_17"
+level = 17
+category = "vim_editing"
+title = "Deletion Commands"
+description = "Master x, dd, dw, and other deletion commands"
+target_wpm = 0
+target_accuracy = 100.0
+hints = [
+    "x = delete character under cursor",
+    "dd = delete entire line",
+    "dw = delete word",
+    "d$ = delete to end of line",
+    "d0 = delete to start of line"
+]
+estimated_duration_minutes = 10
+
+[[exercises]]
+id = "delete_char"
+content = """Hel*lo World"""
+display_mode = "vim_command"
+task = "Remove the '*' character"
+expected_final_content = """Hello World"""
+hint = "Navigate to the *, press x"
+
+[[exercises]]
+id = "delete_line"
+content = """Keep this line
+Delete this line
+Keep this line too"""
+display_mode = "vim_command"
+task = "Remove the middle line"
+expected_final_content = """Keep this line
+Keep this line too"""
+hint = "Go to line 2, press dd"
+
+[[exercises]]
+id = "delete_word"
+content = """Delete unnecessary word here"""
+display_mode = "vim_command"
+task = "Remove the word 'unnecessary'"
+expected_final_content = """Delete word here"""
+hint = "Navigate to 'unnecessary', press dw"
+
+[[exercises]]
+id = "delete_to_end"
+content = """Keep this Remove everything from here to end"""
+display_mode = "vim_command"
+task = "Delete 'Remove everything from here to end'"
+expected_final_content = """Keep this """
+hint = "Navigate to 'Remove', press d$"
+

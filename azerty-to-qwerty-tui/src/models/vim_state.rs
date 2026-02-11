@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize, Serialize)]
 pub enum VimMode {
@@ -8,12 +9,23 @@ pub enum VimMode {
     Command,
 }
 
+#[derive(Clone)]
+pub struct EditorState {
+    pub content: Vec<String>,
+    pub cursor: (usize, usize),
+}
+
 pub struct VimState {
     pub mode: VimMode,
     pub cursor_position: (usize, usize), // line, column
     pub command_buffer: String,
     pub last_command: Option<String>,
     pub visual_start: Option<(usize, usize)>,
+    pub registers: HashMap<char, String>,
+    pub undo_stack: Vec<EditorState>,
+    pub redo_stack: Vec<EditorState>,
+    pub clipboard: String,             // Default register
+    pub pending_command: Option<char>, // For commands waiting for motion (d, c, y)
 }
 
 impl VimState {
@@ -24,7 +36,59 @@ impl VimState {
             command_buffer: String::new(),
             last_command: None,
             visual_start: None,
+            registers: HashMap::new(),
+            undo_stack: Vec::new(),
+            redo_stack: Vec::new(),
+            clipboard: String::new(),
+            pending_command: None,
         }
+    }
+
+    pub fn save_undo_state(&mut self, content: &[String]) {
+        self.undo_stack.push(EditorState {
+            content: content.to_vec(),
+            cursor: self.cursor_position,
+        });
+        // Limit history size
+        if self.undo_stack.len() > 100 {
+            self.undo_stack.remove(0);
+        }
+        // Clear redo stack on new action
+        self.redo_stack.clear();
+    }
+
+    pub fn undo(&mut self, current_content: &[String]) -> Option<EditorState> {
+        if let Some(state) = self.undo_stack.pop() {
+            // Save current state to redo stack
+            self.redo_stack.push(EditorState {
+                content: current_content.to_vec(),
+                cursor: self.cursor_position,
+            });
+            self.cursor_position = state.cursor;
+            Some(state)
+        } else {
+            None
+        }
+    }
+
+    pub fn redo(&mut self) -> Option<EditorState> {
+        self.redo_stack.pop()
+    }
+
+    pub fn has_pending_command(&self) -> bool {
+        self.pending_command.is_some()
+    }
+
+    pub fn set_pending_command(&mut self, cmd: char) {
+        self.pending_command = Some(cmd);
+    }
+
+    pub fn clear_pending_command(&mut self) {
+        self.pending_command = None;
+    }
+
+    pub fn get_pending_command(&self) -> Option<char> {
+        self.pending_command
     }
 
     pub fn enter_normal_mode(&mut self) {
@@ -66,7 +130,14 @@ impl VimState {
     }
 
     pub fn handle_normal_command(&mut self, c: char, content: &mut Vec<String>) {
+        // Handle pending command (d, c, y waiting for motion)
+        if let Some(pending) = self.pending_command {
+            self.handle_pending_command(pending, c, content);
+            return;
+        }
+
         match c {
+            // Navigation
             'h' => self.move_cursor(0, -1, content.len(), content[self.cursor_position.0].len()),
             'j' => {
                 let max_lines = content.len();
@@ -86,21 +157,243 @@ impl VimState {
                 self.move_cursor(-1, 0, content.len(), prev_line_len);
             }
             'l' => self.move_cursor(0, 1, content.len(), content[self.cursor_position.0].len()),
+
+            // Insert modes
             'i' => self.enter_insert_mode(),
+            'I' => {
+                self.cursor_position.1 = 0;
+                self.enter_insert_mode();
+            }
             'a' => {
                 self.move_cursor(0, 1, content.len(), content[self.cursor_position.0].len());
                 self.enter_insert_mode();
             }
+            'A' => {
+                let line_len = content[self.cursor_position.0].len();
+                self.cursor_position.1 = line_len;
+                self.enter_insert_mode();
+            }
+            'o' => {
+                self.save_undo_state(content);
+                let line = self.cursor_position.0 + 1;
+                content.insert(line, String::new());
+                self.cursor_position = (line, 0);
+                self.enter_insert_mode();
+            }
+            'O' => {
+                self.save_undo_state(content);
+                let line = self.cursor_position.0;
+                content.insert(line, String::new());
+                self.cursor_position = (line, 0);
+                self.enter_insert_mode();
+            }
+
+            // Word motions
             'w' => self.move_to_next_word(content),
             'b' => self.move_to_prev_word(content),
             'e' => self.move_to_end_of_word(content),
+
+            // Line navigation
             '0' => self.cursor_position.1 = 0,
             '$' => self.cursor_position.1 = content[self.cursor_position.0].len().saturating_sub(1),
             'g' => self.command_buffer.push('g'), // Wait for second 'g'
             'G' => self.cursor_position.0 = content.len().saturating_sub(1),
+
+            // Mode switching
             ':' => self.mode = VimMode::Command,
             'v' => self.enter_visual_mode(),
+
+            // Deletion
+            'x' => {
+                self.save_undo_state(content);
+                self.delete_char(content);
+            }
+            'd' => self.set_pending_command('d'),
+            'D' => {
+                self.save_undo_state(content);
+                self.delete_to_end_of_line(content);
+            }
+
+            // Change
+            'r' => self.set_pending_command('r'),
+            'c' => self.set_pending_command('c'),
+            'C' => {
+                self.save_undo_state(content);
+                self.delete_to_end_of_line(content);
+                self.enter_insert_mode();
+            }
+
+            // Yank and Paste
+            'y' => self.set_pending_command('y'),
+            'p' => self.paste_after(content),
+            'P' => self.paste_before(content),
+
+            // Undo/Redo
+            'u' => {} // Handled in vim_lesson_mode
+
             _ => {}
+        }
+    }
+
+    fn handle_pending_command(&mut self, pending: char, motion: char, content: &mut Vec<String>) {
+        self.clear_pending_command();
+
+        match pending {
+            'd' => {
+                self.save_undo_state(content);
+                match motion {
+                    'd' => self.delete_line(content),
+                    'w' => self.delete_word(content),
+                    '$' => self.delete_to_end_of_line(content),
+                    '0' => self.delete_to_start_of_line(content),
+                    _ => {}
+                }
+            }
+            'c' => {
+                self.save_undo_state(content);
+                match motion {
+                    'w' => {
+                        self.delete_word(content);
+                        self.enter_insert_mode();
+                    }
+                    'c' => {
+                        self.change_line(content);
+                        self.enter_insert_mode();
+                    }
+                    _ => {}
+                }
+            }
+            'y' => match motion {
+                'y' => self.yank_line(content),
+                'w' => self.yank_word(content),
+                _ => {}
+            },
+            'r' => {
+                self.save_undo_state(content);
+                self.replace_char(content, motion);
+            }
+            _ => {}
+        }
+    }
+
+    // Deletion operations
+    fn delete_char(&mut self, content: &mut [String]) {
+        let (line, col) = self.cursor_position;
+        if line < content.len() {
+            let line_content = &mut content[line];
+            if col < line_content.len() {
+                line_content.remove(col);
+            }
+        }
+    }
+
+    fn delete_line(&mut self, content: &mut Vec<String>) {
+        let line = self.cursor_position.0;
+        if line < content.len() {
+            self.clipboard = content.remove(line);
+            if content.is_empty() {
+                content.push(String::new());
+            }
+            if line >= content.len() {
+                self.cursor_position.0 = content.len().saturating_sub(1);
+            }
+        }
+    }
+
+    fn delete_word(&mut self, content: &mut [String]) {
+        let (line, col) = self.cursor_position;
+        if line < content.len() {
+            let line_content = &mut content[line];
+            if col < line_content.len() {
+                if let Some(end) = line_content[col..].find(' ') {
+                    self.clipboard = line_content.drain(col..col + end).collect();
+                } else {
+                    self.clipboard = line_content.split_off(col);
+                }
+            }
+        }
+    }
+
+    fn delete_to_end_of_line(&mut self, content: &mut [String]) {
+        let (line, col) = self.cursor_position;
+        if line < content.len() {
+            let line_content = &mut content[line];
+            if col < line_content.len() {
+                self.clipboard = line_content.split_off(col);
+            }
+        }
+    }
+
+    fn delete_to_start_of_line(&mut self, content: &mut [String]) {
+        let (line, col) = self.cursor_position;
+        if line < content.len() {
+            let line_content = &mut content[line];
+            if col > 0 && col <= line_content.len() {
+                self.clipboard = line_content.drain(0..col).collect();
+                self.cursor_position.1 = 0;
+            }
+        }
+    }
+
+    // Change operations
+    fn change_line(&mut self, content: &mut [String]) {
+        let line = self.cursor_position.0;
+        if line < content.len() {
+            self.clipboard = std::mem::take(&mut content[line]);
+            self.cursor_position.1 = 0;
+        }
+    }
+
+    fn replace_char(&mut self, content: &mut [String], c: char) {
+        let (line, col) = self.cursor_position;
+        if line < content.len() {
+            let line_content = &mut content[line];
+            if col < line_content.len() {
+                line_content.replace_range(col..col + 1, &c.to_string());
+            }
+        }
+    }
+
+    // Yank operations
+    fn yank_line(&mut self, content: &[String]) {
+        let line = self.cursor_position.0;
+        if line < content.len() {
+            self.clipboard = content[line].clone();
+        }
+    }
+
+    fn yank_word(&mut self, content: &[String]) {
+        let (line, col) = self.cursor_position;
+        if line < content.len() {
+            let line_content = &content[line];
+            if col < line_content.len() {
+                if let Some(end) = line_content[col..].find(' ') {
+                    self.clipboard = line_content[col..col + end].to_string();
+                } else {
+                    self.clipboard = line_content[col..].to_string();
+                }
+            }
+        }
+    }
+
+    // Paste operations
+    fn paste_after(&mut self, content: &mut [String]) {
+        let (line, col) = self.cursor_position;
+        if line < content.len() {
+            let line_content = &mut content[line];
+            if col < line_content.len() {
+                line_content.insert_str(col + 1, &self.clipboard);
+            } else {
+                line_content.push_str(&self.clipboard);
+            }
+        }
+    }
+
+    fn paste_before(&mut self, content: &mut [String]) {
+        let (line, col) = self.cursor_position;
+        if line < content.len() {
+            let line_content = &mut content[line];
+            line_content.insert_str(col, &self.clipboard);
         }
     }
 

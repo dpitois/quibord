@@ -1,0 +1,30 @@
+id = "vim_level_13"
+level = 13
+category = "vim_editing"
+title = "Insert Mode Basics"
+description = "Learn to enter insert mode with 'i'"
+target_wpm = 0
+target_accuracy = 100.0
+hints = [
+    "i = insert at cursor position",
+    "Press Escape to return to Normal mode",
+    "In insert mode, type text normally"
+]
+estimated_duration_minutes = 5
+
+[[exercises]]
+id = "insert_basics"
+content = """var name = "old_value""""
+display_mode = "vim_command"
+task = "Change 'old_value' to 'new_value'"
+expected_final_content = """var name = "new_value""""
+hint = "Use f to find '\"', then i to insert, change the text, then Escape"
+
+[[exercises]]
+id = "insert_practice"
+content = """let count = 0"""
+display_mode = "vim_command"
+task = "Change 0 to 100"
+expected_final_content = """let count = 100"""
+hint = "Navigate with w, then i to enter insert mode"
+

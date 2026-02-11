@@ -1,0 +1,34 @@
+id = "vim_level_14"
+level = 14
+category = "vim_editing"
+title = "Advanced Insert Modes"
+description = "Learn I, a, and A for efficient insertion"
+target_wpm = 0
+target_accuracy = 100.0
+hints = [
+    "I = insert at start of line",
+    "a = append after cursor",
+    "A = append at end of line"
+]
+estimated_duration_minutes = 7
+
+[[exercises]]
+id = "insert_at_start"
+content = """// TODO: Add comment here
+console.log("Hello");"""
+display_mode = "vim_command"
+task = "Add '// ' at the beginning of both lines"
+expected_final_content = """// // TODO: Add comment here
+// console.log("Hello");"""
+hint = "Use I to insert at the start of each line"
+
+[[exercises]]
+id = "append_modes"
+content = """function greet(name
+    return "Hello " + nam"""
+display_mode = "vim_command"
+task = "Complete the function by adding 'e)' after 'nam' and ');' at the end of line 1"
+expected_final_content = """function greet(name)
+    return "Hello " + name"""
+hint = "Use a to append after cursor, A to append at end of line"
+

@@ -178,6 +178,27 @@ mod tests {
 3. `cargo test` - All tests pass
 4. `cargo build --release` - Release builds successfully
 
+## Commit Workflow Guidelines
+
+**IMPORTANT:** I must NEVER commit changes without explicit user authorization.
+
+1. **Propose, don't commit**: After completing work, present a summary of changes and propose a commit message
+2. **Wait for approval**: Do not run `git commit` until user explicitly approves
+3. **User testing required**: Commits should only happen after user has tested and validated the implementation
+4. **Iterative validation**: For each iteration, update only:
+   - The iteration file's "Acceptance Criteria" section (checkboxes)
+   - The README.md Roadmap (to reflect progress)
+   - Wait for user to check boxes after testing
+
+### Pre-commit Checklist
+
+Before proposing a commit, ensure:
+1. `cargo fmt` - Code is formatted
+2. `cargo clippy` - No lint warnings
+3. `cargo test` - All tests pass
+4. `cargo build --release` - Release builds successfully
+5. User has explicitly approved the commit
+
 ## Documentation
 
 - Document all public items with `///`

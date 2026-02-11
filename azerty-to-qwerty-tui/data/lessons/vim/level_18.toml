@@ -1,0 +1,49 @@
+id = "vim_level_18"
+level = 18
+category = "vim_editing"
+title = "Change Commands"
+description = "Use r, cw, cc, and C for efficient editing"
+target_wpm = 0
+target_accuracy = 100.0
+hints = [
+    "r = replace single character",
+    "cw = change word",
+    "cc = change entire line",
+    "C = change to end of line"
+]
+estimated_duration_minutes = 10
+
+[[exercises]]
+id = "replace_char"
+content = """Hel*o World"""
+display_mode = "vim_command"
+task = "Replace '*' with 'l'"
+expected_final_content = """Hello World"""
+hint = "Navigate to *, press r, then type l"
+
+[[exercises]]
+id = "change_word"
+content = """var name = "value""""
+display_mode = "vim_command"
+task = "Change 'var' to 'const'"
+expected_final_content = """const name = "value""""
+hint = "Navigate to 'var', press cw, type 'const', Escape"
+
+[[exercises]]
+id = "change_line"
+content = """// This is an old comment
+const x = 10;"""
+display_mode = "vim_command"
+task = "Replace the comment with '// TODO: implement'"
+expected_final_content = """// TODO: implement
+const x = 10;"""
+hint = "On line 1, press cc, type the new comment"
+
+[[exercises]]
+id = "change_to_end"
+content = """const oldName = "oldValue"; // change this"""
+display_mode = "vim_command"
+task = "Change the variable name from 'oldName' to 'newName'"
+expected_final_content = """const newName = "oldValue"; // change this"""
+hint = "Navigate to 'oldName', position cursor on 'o', press C, type 'newName'"
+

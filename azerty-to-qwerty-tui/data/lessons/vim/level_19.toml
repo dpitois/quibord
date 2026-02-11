@@ -1,0 +1,42 @@
+id = "vim_level_19"
+level = 19
+category = "vim_editing"
+title = "Yank and Paste"
+description = "Copy and paste Vim style with yy, p, and P"
+target_wpm = 0
+target_accuracy = 100.0
+hints = [
+    "yy = yank (copy) entire line",
+    "yw = yank word",
+    "p = paste after cursor/line",
+    "P = paste before cursor/line"
+]
+estimated_duration_minutes = 8
+
+[[exercises]]
+id = "yank_paste_line"
+content = """First line to copy
+Second line"""
+display_mode = "vim_command"
+task = "Copy the first line and paste it after the second line"
+expected_final_content = """First line to copy
+Second line
+First line to copy"""
+hint = "Go to line 1, yy, go to end, p"
+
+[[exercises]]
+id = "yank_word"
+content = """hello world"""
+display_mode = "vim_command"
+task = "Duplicate 'hello' at the end of the line"
+expected_final_content = """hello world hello"""
+hint = "Navigate to 'hello', yw, go to end, p"
+
+[[exercises]]
+id = "paste_before"
+content = """insert BEFORE this word"""
+display_mode = "vim_command"
+task = "Copy 'word' and paste it before 'BEFORE'"
+expected_final_content = """insert word BEFORE this word"""
+hint = "Navigate to 'word', yw, go back to 'BEFORE', use P (uppercase)"
+

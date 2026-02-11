@@ -93,7 +93,19 @@ impl VimLessonMode {
         use crossterm::event::{KeyCode, KeyModifiers};
 
         match key.code {
-            KeyCode::Char(c) => self.handle_input(c),
+            KeyCode::Char(c) => {
+                // Handle Ctrl+R for redo
+                if key.modifiers.contains(KeyModifiers::CONTROL) && c == 'r' {
+                    self.handle_redo();
+                    return VimAction::Continue;
+                }
+                // Handle 'u' for undo when in normal mode
+                if c == 'u' && self.vim_state.mode == VimMode::Normal {
+                    self.handle_undo();
+                    return VimAction::Continue;
+                }
+                self.handle_input(c)
+            }
             KeyCode::Esc => match self.vim_state.mode {
                 VimMode::Normal => VimAction::BackToMenu,
                 VimMode::Insert | VimMode::Visual | VimMode::Command => {
@@ -116,6 +128,20 @@ impl VimLessonMode {
                 }
             }
             _ => VimAction::Continue,
+        }
+    }
+
+    fn handle_undo(&mut self) {
+        if let Some(state) = self.vim_state.undo(&self.content) {
+            self.content = state.content;
+            self.vim_state.cursor_position = state.cursor;
+        }
+    }
+
+    fn handle_redo(&mut self) {
+        if let Some(state) = self.vim_state.redo() {
+            self.content = state.content;
+            self.vim_state.cursor_position = state.cursor;
         }
     }
 
@@ -155,7 +181,16 @@ impl VimLessonMode {
     }
 
     fn check_completion(&mut self) {
-        // Vérifier si le curseur est sur un 'X' dans le contenu
+        let exercise = &self.lesson.exercises[self.current_exercise_idx];
+
+        // Check if exercise has expected final content
+        if let Some(expected) = &exercise.expected_final_content {
+            let actual = self.content.join("\n");
+            self.completed = actual == *expected;
+            return;
+        }
+
+        // Otherwise, check if cursor is on a target 'X'
         let (line, col) = self.vim_state.cursor_position;
         if line < self.content.len() {
             let line_content = &self.content[line];
@@ -166,7 +201,7 @@ impl VimLessonMode {
             }
         }
 
-        // Ou vérifier la position cible si définie
+        // Or check target position if defined
         if let Some(target) = self.target_position {
             if self.vim_state.cursor_position == target {
                 self.completed = true;

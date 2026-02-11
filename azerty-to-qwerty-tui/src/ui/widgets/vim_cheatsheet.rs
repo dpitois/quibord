@@ -10,7 +10,7 @@ pub struct VimCheatsheet;
 impl VimCheatsheet {
     pub fn render_compact(area: Rect, buf: &mut Buffer, mode: VimMode) {
         let text = match mode {
-            VimMode::Normal => "hjkl:nav | i:insert | v:visual | ::command | w/b/e:words",
+            VimMode::Normal => "hjkl:nav | iIaAoO:insert | dd:del | yy:yank | p:paste | u:undo",
             VimMode::Insert => "ESC:normal | Type to insert",
             VimMode::Visual => "ESC:normal | d:delete | y:yank | c:change",
             VimMode::Command => "ESC:cancel | Enter:execute",
@@ -23,22 +23,46 @@ impl VimCheatsheet {
         let help_text = r#"
 NORMAL MODE:
   h j k l     Move cursor left/down/up/right
-  w           Jump to next word
-  b           Jump to previous word
-  e           Jump to end of word
+  w b e       Jump to next/prev/end of word
   0 $         Jump to start/end of line
   gg G        Jump to start/end of file
-  i           Enter insert mode
-  a           Enter insert mode after cursor
-  v           Enter visual mode
-  :           Enter command mode
+
+INSERT MODES:
+  i           Insert at cursor
+  I           Insert at start of line
+  a           Append after cursor
+  A           Append at end of line
+  o           Open new line below
+  O           Open new line above
+
+EDITING:
+  x           Delete character
+  dd          Delete line
+  dw          Delete word
+  d$          Delete to end of line
+  D           Delete to end of line
+  r           Replace character
+  cw          Change word
+  cc          Change line
+  C           Change to end of line
+
+COPY/PASTE:
+  yy          Yank (copy) line
+  yw          Yank word
+  p           Paste after
+  P           Paste before
+
+UNDO/REDO:
   u           Undo
   Ctrl+r      Redo
+  .           Repeat last change
 
-INSERT MODE:
+MODES:
+  v           Visual mode
+  :           Command mode
   ESC         Return to normal mode
 
-COMMAND MODE:
+COMMANDS:
   :q          Quit
   :w          Save
   :number     Go to line number

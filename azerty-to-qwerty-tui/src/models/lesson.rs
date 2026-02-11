@@ -40,6 +40,10 @@ pub struct Exercise {
     pub display_mode: DisplayMode,
     #[serde(default)]
     pub hint: Option<String>,
+    #[serde(default)]
+    pub task: Option<String>,
+    #[serde(default)]
+    pub expected_final_content: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
