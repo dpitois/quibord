@@ -8,7 +8,9 @@ use ratatui::{
 use std::io;
 
 use crate::models::{Lesson, LessonCategory, LessonManager, Session};
-use crate::modes::{LessonSelection, QwertyMode, StatsView, VimAction, VimLessonMode};
+use crate::modes::{
+    LessonSelection, QwertyMode, SandboxAction, SandboxMode, StatsView, VimAction, VimLessonMode,
+};
 use crate::stats_manager::StatsManager;
 use crate::ui::widgets::{KeyboardWidget, TypingArea, VimContentWidget};
 
@@ -25,6 +27,7 @@ pub enum AppMode {
     Qwerty(QwertyMode),
     Vim(VimLessonMode),
     Stats(StatsView),
+    Sandbox(SandboxMode),
 }
 
 impl App {
@@ -67,6 +70,9 @@ impl App {
                 }
                 AppMode::Stats(stats_view) => {
                     stats_view.render(f, f.size());
+                }
+                AppMode::Sandbox(sandbox_mode) => {
+                    Self::render_sandbox_mode(f, sandbox_mode);
                 }
             })?;
 
@@ -266,6 +272,161 @@ impl App {
         frame.render_widget(footer, main_layout[3]);
     }
 
+    fn render_sandbox_mode(frame: &mut ratatui::Frame, sandbox_mode: &SandboxMode) {
+        use ratatui::layout::{Constraint, Direction, Layout};
+        use ratatui::style::{Color, Style};
+        use ratatui::widgets::{Block, Borders, Clear, List, ListItem, Paragraph};
+
+        let main_layout = Layout::default()
+            .direction(Direction::Vertical)
+            .constraints([
+                Constraint::Length(3), // Header with file info
+                Constraint::Min(10),   // Editor content
+                Constraint::Length(5), // Stats bar
+                Constraint::Length(3), // Footer
+            ])
+            .split(frame.size());
+
+        // Header with file info
+        let filename = sandbox_mode
+            .filename()
+            .map(|p| p.to_string_lossy().to_string())
+            .unwrap_or_else(|| "untitled".to_string());
+        let modified_indicator = if sandbox_mode.is_modified() {
+            " [+]"
+        } else {
+            ""
+        };
+        let header_text = format!("{}{}", filename, modified_indicator);
+
+        let header = Paragraph::new(header_text).block(Block::default().borders(Borders::ALL));
+        frame.render_widget(header, main_layout[0]);
+
+        // Check if file dialog is shown
+        if sandbox_mode.show_file_dialog() {
+            // Render file dialog overlay
+            let dialog_area = Self::centered_rect(60, 60, frame.size());
+            frame.render_widget(Clear, dialog_area);
+
+            let dialog_block = Block::default()
+                .title(format!(
+                    "Open File - {}",
+                    sandbox_mode.file_dialog().unwrap().current_dir().display()
+                ))
+                .borders(Borders::ALL);
+
+            if let Some(dialog) = sandbox_mode.file_dialog() {
+                let items: Vec<ListItem> = dialog
+                    .get_files()
+                    .iter()
+                    .enumerate()
+                    .map(|(i, path)| {
+                        let name = if i == 0 && dialog.current_dir().parent().is_some() {
+                            "../".to_string()
+                        } else {
+                            format!(
+                                "{}{}",
+                                path.file_name().unwrap_or_default().to_string_lossy(),
+                                if path.is_dir() { "/" } else { "" }
+                            )
+                        };
+                        let style = if i == dialog.selected_index() {
+                            Style::default().bg(Color::Blue)
+                        } else {
+                            Style::default()
+                        };
+                        ListItem::new(name).style(style)
+                    })
+                    .collect();
+
+                let list = List::new(items).block(dialog_block);
+                frame.render_widget(list, dialog_area);
+            }
+        } else {
+            // Editor content
+            let content_block = Block::default()
+                .title(format!(
+                    "Vim Sandbox - Mode: {:?}",
+                    sandbox_mode.vim_state().mode
+                ))
+                .borders(Borders::ALL);
+            let content_area = content_block.inner(main_layout[1]);
+            frame.render_widget(content_block, main_layout[1]);
+
+            let vim_content = VimContentWidget::new(
+                sandbox_mode.content(),
+                sandbox_mode.vim_state().cursor_position,
+                sandbox_mode.vim_state().mode,
+            );
+            frame.render_widget(vim_content, content_area);
+        }
+
+        // Stats bar
+        let wpm = sandbox_mode.wpm_tracker().current_wpm();
+        let total_commands = sandbox_mode.vim_stats().total_commands();
+        let mode_switches = sandbox_mode.vim_stats().mode_switches;
+
+        let stats_text = format!(
+            "WPM: {:.1} | Commands: {} | Mode Switches: {} | :e to open | :w to save | Esc for menu",
+            wpm, total_commands, mode_switches
+        );
+        let stats = Paragraph::new(stats_text).block(Block::default().borders(Borders::TOP));
+        frame.render_widget(stats, main_layout[2]);
+
+        // Footer with mode-specific help and messages
+        let footer_text = if let Some(msg) = sandbox_mode.get_message() {
+            msg.to_string()
+        } else {
+            match sandbox_mode.vim_state().mode {
+                crate::models::vim_state::VimMode::Normal => {
+                    "hjkl: navigate | i: insert | ::command | /:search | q/@:macro".to_string()
+                }
+                crate::models::vim_state::VimMode::Insert => {
+                    "Type to insert | Esc: normal mode".to_string()
+                }
+                crate::models::vim_state::VimMode::Visual => {
+                    "Visual mode | Esc: normal | d:delete | y:yank".to_string()
+                }
+                crate::models::vim_state::VimMode::Command => {
+                    let cmd = &sandbox_mode.vim_state().command_buffer;
+                    format!(":{} | Enter: execute | Esc: cancel", cmd)
+                }
+                crate::models::vim_state::VimMode::Search => {
+                    let pattern = &sandbox_mode.vim_state().search_state.pattern;
+                    format!("/{} | Enter: search | Esc: cancel", pattern)
+                }
+            }
+        };
+
+        let footer = Paragraph::new(footer_text).block(Block::default().borders(Borders::ALL));
+        frame.render_widget(footer, main_layout[3]);
+    }
+
+    fn centered_rect(
+        percent_x: u16,
+        percent_y: u16,
+        r: ratatui::layout::Rect,
+    ) -> ratatui::layout::Rect {
+        use ratatui::layout::{Constraint, Direction, Layout};
+        let popup_layout = Layout::default()
+            .direction(Direction::Vertical)
+            .constraints([
+                Constraint::Percentage((100 - percent_y) / 2),
+                Constraint::Percentage(percent_y),
+                Constraint::Percentage((100 - percent_y) / 2),
+            ])
+            .split(r);
+
+        Layout::default()
+            .direction(Direction::Horizontal)
+            .constraints([
+                Constraint::Percentage((100 - percent_x) / 2),
+                Constraint::Percentage(percent_x),
+                Constraint::Percentage((100 - percent_x) / 2),
+            ])
+            .split(popup_layout[1])[1]
+    }
+
     fn handle_key_event(&mut self, key: crossterm::event::KeyEvent) -> anyhow::Result<()> {
         use crossterm::event::KeyCode;
 
@@ -276,6 +437,12 @@ impl App {
                     KeyCode::Char('s') => {
                         // Show stats
                         self.current_mode = AppMode::Stats(StatsView::new(&self.stats_manager));
+                    }
+                    KeyCode::Char('b') => {
+                        // Open sandbox mode
+                        if let Ok(sandbox) = SandboxMode::new() {
+                            self.current_mode = AppMode::Sandbox(sandbox);
+                        }
                     }
                     KeyCode::Down => selection.next(),
                     KeyCode::Up => selection.previous(),
@@ -411,6 +578,46 @@ impl App {
                 }
                 _ => {}
             },
+            AppMode::Sandbox(sandbox_mode) => {
+                match sandbox_mode.handle_key_event(key) {
+                    SandboxAction::Continue => {
+                        // Process macro playback if needed
+                        if sandbox_mode.should_process_macro() {
+                            let action = sandbox_mode.process_macro_playback();
+                            if action == SandboxAction::BackToMenu {
+                                let lessons: Vec<Lesson> = self
+                                    .lesson_manager
+                                    .get_all_lessons()
+                                    .iter()
+                                    .map(|l| (*l).clone())
+                                    .collect();
+                                self.current_mode =
+                                    AppMode::LessonSelection(LessonSelection::new(lessons));
+                            }
+                        }
+                    }
+                    SandboxAction::BackToMenu => {
+                        let lessons: Vec<Lesson> = self
+                            .lesson_manager
+                            .get_all_lessons()
+                            .iter()
+                            .map(|l| (*l).clone())
+                            .collect();
+                        self.current_mode = AppMode::LessonSelection(LessonSelection::new(lessons));
+                    }
+                    SandboxAction::OpenFileDialog => {
+                        let _ = sandbox_mode.open_file_dialog();
+                    }
+                    SandboxAction::SaveFile => {
+                        if let Err(e) = sandbox_mode.save_file() {
+                            eprintln!("Failed to save file: {}", e);
+                        }
+                    }
+                    SandboxAction::ToggleModified => {
+                        // Handled internally
+                    }
+                }
+            }
         }
         Ok(())
     }

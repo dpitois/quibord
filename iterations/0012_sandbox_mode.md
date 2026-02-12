@@ -121,14 +121,14 @@ impl FileDialog {
 
 ## 🎓 Critères d'Acceptation
 
-- [ ] Mode sandbox accessible depuis le menu
-- [ ] Éditeur Vim complet fonctionnel
-- [ ] :e filename ouvre un fichier
-- [ ] :w sauvegarde le fichier
-- [ ] Stats WPM en temps réel
-- [ ] Compteur de commandes Vim
-- [ ] Navigation dans l'arborescence
-- [ ] Affichage du nom de fichier modifié
+- [x] Mode sandbox accessible depuis le menu (touche 'b')
+- [x] Éditeur Vim complet fonctionnel
+- [x] :e filename ouvre un fichier
+- [x] :w sauvegarde le fichier
+- [x] Stats WPM en temps réel
+- [x] Compteur de commandes Vim
+- [x] Navigation dans l'arborescence
+- [x] Affichage du nom de fichier modifié
 
 ## 📝 Notes
 
