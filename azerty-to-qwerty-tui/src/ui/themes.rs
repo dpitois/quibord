@@ -1,21 +1,5 @@
-use ratatui::style::Color;
+pub use crate::config::{Theme, ThemeColors};
 
-pub struct Theme {
-    pub background: Color,
-    pub foreground: Color,
-    pub accent: Color,
-    pub success: Color,
-    pub error: Color,
-}
-
-impl Default for Theme {
-    fn default() -> Self {
-        Self {
-            background: Color::Black,
-            foreground: Color::White,
-            accent: Color::Cyan,
-            success: Color::Green,
-            error: Color::Red,
-        }
-    }
+pub fn get_theme_colors(theme_name: &str) -> ThemeColors {
+    Theme::from_str(theme_name).colors()
 }

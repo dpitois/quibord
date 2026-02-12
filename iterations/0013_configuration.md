@@ -219,14 +219,14 @@ restart = "Ctrl+r"
 
 ## 🎓 Critères d'Acceptation
 
-- [ ] Configuration chargée au démarrage
-- [ ] Thème changeable depuis l'app
-- [ ] 3+ thèmes disponibles
-- [ ] Options sauvegardées automatiquement
-- [ ] Écran de config accessible
-- [ ] Navigation dans les options
-- [ ] Valeurs modifiables
-- [ ] Réinitialisation aux valeurs par défaut
+- [x] Configuration chargée au démarrage
+- [x] Thème changeable depuis l'app
+- [x] 3+ thèmes disponibles
+- [x] Options sauvegardées automatiquement
+- [x] Écran de config accessible
+- [x] Navigation dans les options
+- [x] Valeurs modifiables
+- [x] Réinitialisation aux valeurs par défaut
 
 ## 📝 Notes
 

@@ -136,12 +136,13 @@ cargo run
 - [x] **Itération 7** : Système de statistiques (persistance JSON, heatmap, streaks)
 - [x] **Itération 8** : Vim introduction et navigation (hjkl)
 - [x] **Itération 9** : Vim édition (insertion, suppression, changement, undo/redo)
+- [x] **Itération 10** : Vim text objects (iw, a", i{, etc.)
+- [x] **Itération 11** : Vim avancé (recherche, substitutions)
+- [x] **Itération 12** : Sandbox mode (fichiers, macros)
+- [x] **Itération 13** : Configuration et personnalisation (thèmes, paramètres)
 
 ### 🚧 Itérations en Cours / À Venir
 
-- [ ] **Itération 10** : Vim text objects (iw, a", i{, etc.)
-- [ ] **Itération 11-12** : Vim avancé (recherche, substitutions, macros)
-- [ ] **Itération 13** : Configuration et personnalisation
 - [ ] **Itération 14** : Tests et polish
 - [ ] **Itération 15** : Release
 

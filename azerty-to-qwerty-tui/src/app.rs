@@ -1,17 +1,21 @@
-use crossterm::event::{self, Event, KeyCode};
+use crossterm::event::{self, Event};
 use ratatui::{
     backend::CrosstermBackend,
     layout::{Constraint, Direction, Layout},
+    style::Style,
     widgets::{Block, Borders, Paragraph},
     Terminal,
 };
 use std::io;
 
+use crate::config::{ConfigManager, ThemeColors};
 use crate::models::{Lesson, LessonCategory, LessonManager, Session};
 use crate::modes::{
-    LessonSelection, QwertyMode, SandboxAction, SandboxMode, StatsView, VimAction, VimLessonMode,
+    ConfigAction, ConfigScreen, LessonSelection, QwertyMode, SandboxAction, SandboxMode, StatsView,
+    VimAction, VimLessonMode,
 };
 use crate::stats_manager::StatsManager;
+use crate::ui::themes::get_theme_colors;
 use crate::ui::widgets::{KeyboardWidget, TypingArea, VimContentWidget};
 
 pub struct App {
@@ -19,6 +23,7 @@ pub struct App {
     should_quit: bool,
     lesson_manager: LessonManager,
     stats_manager: StatsManager,
+    config_manager: ConfigManager,
     current_mode: AppMode,
 }
 
@@ -28,6 +33,7 @@ pub enum AppMode {
     Vim(VimLessonMode),
     Stats(StatsView),
     Sandbox(SandboxMode),
+    Config(ConfigScreen),
 }
 
 impl App {
@@ -39,6 +45,8 @@ impl App {
         lesson_manager.load_from_directory("data/lessons")?;
 
         let stats_manager = StatsManager::new()?;
+
+        let config_manager = ConfigManager::new()?;
 
         // Create lesson selection with cloned lessons
         let lessons: Vec<Lesson> = lesson_manager
@@ -52,27 +60,36 @@ impl App {
             should_quit: false,
             lesson_manager,
             stats_manager,
+            config_manager,
             current_mode: AppMode::LessonSelection(LessonSelection::new(lessons)),
         })
     }
 
+    fn get_theme(&self) -> ThemeColors {
+        get_theme_colors(&self.config_manager.get_config().general.theme)
+    }
+
     pub fn run(&mut self) -> anyhow::Result<()> {
         while !self.should_quit {
+            let theme = self.get_theme();
             self.terminal.draw(|f| match &self.current_mode {
                 AppMode::LessonSelection(selection) => {
-                    selection.render(f, f.size());
+                    Self::render_lesson_selection(f, selection, &theme);
                 }
                 AppMode::Qwerty(qwerty_mode) => {
-                    Self::render_qwerty_mode(f, qwerty_mode);
+                    Self::render_qwerty_mode(f, qwerty_mode, &theme);
                 }
                 AppMode::Vim(vim_mode) => {
-                    Self::render_vim_mode(f, vim_mode);
+                    Self::render_vim_mode(f, vim_mode, &theme);
                 }
                 AppMode::Stats(stats_view) => {
-                    stats_view.render(f, f.size());
+                    Self::render_stats_view(f, stats_view, &theme);
                 }
                 AppMode::Sandbox(sandbox_mode) => {
-                    Self::render_sandbox_mode(f, sandbox_mode);
+                    Self::render_sandbox_mode(f, sandbox_mode, &theme);
+                }
+                AppMode::Config(config_screen) => {
+                    config_screen.render(f, f.size());
                 }
             })?;
 
@@ -83,7 +100,51 @@ impl App {
         Ok(())
     }
 
-    fn render_qwerty_mode(frame: &mut ratatui::Frame, qwerty_mode: &QwertyMode) {
+    fn render_lesson_selection(
+        frame: &mut ratatui::Frame,
+        selection: &LessonSelection,
+        theme: &ThemeColors,
+    ) {
+        use ratatui::widgets::{List, ListItem};
+
+        let block = Block::default()
+            .title("Select a Lesson")
+            .borders(Borders::ALL)
+            .style(Style::default().fg(theme.foreground));
+
+        let items: Vec<ListItem> = selection
+            .lessons()
+            .iter()
+            .enumerate()
+            .map(|(i, lesson)| {
+                let is_selected = i == selection.selected();
+                let style = if is_selected {
+                    Style::default().bg(theme.accent).fg(theme.background)
+                } else {
+                    Style::default().fg(theme.foreground)
+                };
+
+                ListItem::new(format!(
+                    "{:2}. {} - {}",
+                    lesson.level, lesson.title, lesson.description
+                ))
+                .style(style)
+            })
+            .collect();
+
+        let list = List::new(items).block(block);
+        frame.render_widget(list, frame.size());
+    }
+
+    fn render_stats_view(frame: &mut ratatui::Frame, stats_view: &StatsView, theme: &ThemeColors) {
+        stats_view.render(frame, frame.size(), theme);
+    }
+
+    fn render_qwerty_mode(
+        frame: &mut ratatui::Frame,
+        qwerty_mode: &QwertyMode,
+        theme: &ThemeColors,
+    ) {
         let main_layout = Layout::default()
             .direction(Direction::Vertical)
             .constraints([
@@ -107,18 +168,23 @@ impl App {
             total
         );
 
-        let header = Paragraph::new(header_text).block(Block::default().borders(Borders::ALL));
+        let header = Paragraph::new(header_text).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .style(Style::default().fg(theme.foreground)),
+        );
         frame.render_widget(header, main_layout[0]);
 
         // Zone de texte
         let exercise = qwerty_mode.current_exercise();
         let text_block = Block::default()
             .title("Type this text")
-            .borders(Borders::ALL);
+            .borders(Borders::ALL)
+            .style(Style::default().fg(theme.foreground));
         let text_area = text_block.inner(main_layout[1]);
         frame.render_widget(text_block, main_layout[1]);
 
-        let typing_area = TypingArea::new(&exercise.content, qwerty_mode.get_user_input());
+        let typing_area = TypingArea::new(&exercise.content, qwerty_mode.get_user_input(), theme);
         frame.render_widget(typing_area, text_area);
 
         // Clavier
@@ -127,9 +193,13 @@ impl App {
 
         let keyboard = KeyboardWidget::new()
             .highlight(next_key.unwrap_or(' '))
-            .with_errors(error_chars);
+            .with_errors(error_chars)
+            .theme_colors(theme);
 
-        let keyboard_block = Block::default().title("Keyboard").borders(Borders::ALL);
+        let keyboard_block = Block::default()
+            .title("Keyboard")
+            .borders(Borders::ALL)
+            .style(Style::default().fg(theme.foreground));
         let keyboard_area = keyboard_block.inner(main_layout[2]);
         frame.render_widget(keyboard_block, main_layout[2]);
         frame.render_widget(keyboard, keyboard_area);
@@ -141,11 +211,15 @@ impl App {
             "Type the text above | Esc: Menu | Backspace: Delete"
         };
 
-        let footer = Paragraph::new(footer_text).block(Block::default().borders(Borders::ALL));
+        let footer = Paragraph::new(footer_text).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .style(Style::default().fg(theme.foreground)),
+        );
         frame.render_widget(footer, main_layout[3]);
     }
 
-    fn render_vim_mode(frame: &mut ratatui::Frame, vim_mode: &VimLessonMode) {
+    fn render_vim_mode(frame: &mut ratatui::Frame, vim_mode: &VimLessonMode, theme: &ThemeColors) {
         use ratatui::layout::{Constraint, Direction, Layout};
         use ratatui::widgets::{Block, Borders, Paragraph};
 
@@ -181,7 +255,11 @@ impl App {
             mode_indicator
         );
 
-        let header = Paragraph::new(header_text).block(Block::default().borders(Borders::ALL));
+        let header = Paragraph::new(header_text).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .style(Style::default().fg(theme.foreground)),
+        );
         frame.render_widget(header, main_layout[0]);
 
         // Layout horizontal pour l'éditeur Vim (gauche) et le panel d'info (droite)
@@ -194,7 +272,10 @@ impl App {
             .split(main_layout[1]);
 
         // Zone de contenu Vim (gauche)
-        let content_block = Block::default().title("Vim Editor").borders(Borders::ALL);
+        let content_block = Block::default()
+            .title("Vim Editor")
+            .borders(Borders::ALL)
+            .style(Style::default().fg(theme.foreground));
         let content_area = content_block.inner(content_layout[0]);
         frame.render_widget(content_block, content_layout[0]);
 
@@ -202,6 +283,7 @@ impl App {
             vim_mode.content(),
             vim_mode.vim_state().cursor_position,
             vim_mode.vim_state().mode,
+            theme,
         );
         frame.render_widget(vim_content, content_area);
 
@@ -221,8 +303,11 @@ impl App {
 
         let info_block = Block::default()
             .title("Exercise Info")
-            .borders(Borders::ALL);
-        let info_paragraph = Paragraph::new(info_text).block(info_block);
+            .borders(Borders::ALL)
+            .style(Style::default().fg(theme.foreground));
+        let info_paragraph = Paragraph::new(info_text)
+            .style(Style::default().fg(theme.foreground))
+            .block(info_block);
         frame.render_widget(info_paragraph, content_layout[1]);
 
         // Cheat sheet
@@ -239,8 +324,13 @@ impl App {
             }
             crate::models::vim_state::VimMode::Search => "Type pattern | Enter:search | Esc:cancel",
         };
-        let cheat_block = Block::default().title("Cheat Sheet").borders(Borders::ALL);
-        let cheat_paragraph = Paragraph::new(cheat_text).block(cheat_block);
+        let cheat_block = Block::default()
+            .title("Cheat Sheet")
+            .borders(Borders::ALL)
+            .style(Style::default().fg(theme.foreground));
+        let cheat_paragraph = Paragraph::new(cheat_text)
+            .style(Style::default().fg(theme.foreground))
+            .block(cheat_block);
         frame.render_widget(cheat_paragraph, main_layout[2]);
 
         // Footer
@@ -268,13 +358,21 @@ impl App {
             }
         };
 
-        let footer = Paragraph::new(footer_text).block(Block::default().borders(Borders::ALL));
+        let footer = Paragraph::new(footer_text).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .style(Style::default().fg(theme.foreground)),
+        );
         frame.render_widget(footer, main_layout[3]);
     }
 
-    fn render_sandbox_mode(frame: &mut ratatui::Frame, sandbox_mode: &SandboxMode) {
+    fn render_sandbox_mode(
+        frame: &mut ratatui::Frame,
+        sandbox_mode: &SandboxMode,
+        theme: &ThemeColors,
+    ) {
         use ratatui::layout::{Constraint, Direction, Layout};
-        use ratatui::style::{Color, Style};
+        use ratatui::style::Color;
         use ratatui::widgets::{Block, Borders, Clear, List, ListItem, Paragraph};
 
         let main_layout = Layout::default()
@@ -299,7 +397,11 @@ impl App {
         };
         let header_text = format!("{}{}", filename, modified_indicator);
 
-        let header = Paragraph::new(header_text).block(Block::default().borders(Borders::ALL));
+        let header = Paragraph::new(header_text).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .style(Style::default().fg(theme.foreground)),
+        );
         frame.render_widget(header, main_layout[0]);
 
         // Check if file dialog is shown
@@ -313,7 +415,8 @@ impl App {
                     "Open File - {}",
                     sandbox_mode.file_dialog().unwrap().current_dir().display()
                 ))
-                .borders(Borders::ALL);
+                .borders(Borders::ALL)
+                .style(Style::default().fg(theme.foreground));
 
             if let Some(dialog) = sandbox_mode.file_dialog() {
                 let items: Vec<ListItem> = dialog
@@ -331,9 +434,9 @@ impl App {
                             )
                         };
                         let style = if i == dialog.selected_index() {
-                            Style::default().bg(Color::Blue)
+                            Style::default().bg(theme.accent).fg(theme.background)
                         } else {
-                            Style::default()
+                            Style::default().fg(theme.foreground)
                         };
                         ListItem::new(name).style(style)
                     })
@@ -349,7 +452,8 @@ impl App {
                     "Vim Sandbox - Mode: {:?}",
                     sandbox_mode.vim_state().mode
                 ))
-                .borders(Borders::ALL);
+                .borders(Borders::ALL)
+                .style(Style::default().fg(theme.foreground));
             let content_area = content_block.inner(main_layout[1]);
             frame.render_widget(content_block, main_layout[1]);
 
@@ -357,6 +461,7 @@ impl App {
                 sandbox_mode.content(),
                 sandbox_mode.vim_state().cursor_position,
                 sandbox_mode.vim_state().mode,
+                theme,
             );
             frame.render_widget(vim_content, content_area);
         }
@@ -370,7 +475,11 @@ impl App {
             "WPM: {:.1} | Commands: {} | Mode Switches: {} | :e to open | :w to save | Esc for menu",
             wpm, total_commands, mode_switches
         );
-        let stats = Paragraph::new(stats_text).block(Block::default().borders(Borders::TOP));
+        let stats = Paragraph::new(stats_text).block(
+            Block::default()
+                .borders(Borders::TOP)
+                .style(Style::default().fg(theme.foreground)),
+        );
         frame.render_widget(stats, main_layout[2]);
 
         // Footer with mode-specific help and messages
@@ -398,7 +507,11 @@ impl App {
             }
         };
 
-        let footer = Paragraph::new(footer_text).block(Block::default().borders(Borders::ALL));
+        let footer = Paragraph::new(footer_text).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .style(Style::default().fg(theme.foreground)),
+        );
         frame.render_widget(footer, main_layout[3]);
     }
 
@@ -443,6 +556,11 @@ impl App {
                         if let Ok(sandbox) = SandboxMode::new() {
                             self.current_mode = AppMode::Sandbox(sandbox);
                         }
+                    }
+                    KeyCode::Char('c') => {
+                        // Open config screen
+                        self.current_mode =
+                            AppMode::Config(ConfigScreen::new(self.config_manager.clone()));
                     }
                     KeyCode::Down => selection.next(),
                     KeyCode::Up => selection.previous(),
@@ -618,6 +736,18 @@ impl App {
                     }
                 }
             }
+            AppMode::Config(config_screen) => match config_screen.handle_key_event(key) {
+                ConfigAction::Continue => {}
+                ConfigAction::BackToMenu => {
+                    let lessons: Vec<Lesson> = self
+                        .lesson_manager
+                        .get_all_lessons()
+                        .iter()
+                        .map(|l| (*l).clone())
+                        .collect();
+                    self.current_mode = AppMode::LessonSelection(LessonSelection::new(lessons));
+                }
+            },
         }
         Ok(())
     }

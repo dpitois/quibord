@@ -67,4 +67,12 @@ impl LessonSelection {
     pub fn selected_lesson(&self) -> Option<&Lesson> {
         self.lessons.get(self.selected)
     }
+
+    pub fn lessons(&self) -> &Vec<Lesson> {
+        &self.lessons
+    }
+
+    pub fn selected(&self) -> usize {
+        self.selected
+    }
 }

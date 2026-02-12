@@ -1,6 +1,7 @@
+use crate::config::ThemeColors;
 use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
-    style::{Color, Style},
+    style::Style,
     text::{Line, Span, Text},
     widgets::{Block, Borders, Paragraph},
     Frame,
@@ -20,35 +21,35 @@ impl StatsView {
         }
     }
 
-    pub fn render(&self, frame: &mut Frame, area: Rect) {
+    pub fn render(&self, frame: &mut Frame, area: Rect, theme: &ThemeColors) {
         let main_layout = Layout::default()
             .direction(Direction::Vertical)
             .constraints([
-                Constraint::Length(5), // Overview
-                Constraint::Min(10),   // Detailed stats
-                Constraint::Length(3), // Footer
+                Constraint::Length(5),
+                Constraint::Min(10),
+                Constraint::Length(3),
             ])
             .split(area);
 
-        // Overview
-        self.render_overview(frame, main_layout[0]);
+        self.render_overview(frame, main_layout[0], theme);
 
-        // Detailed stats (2 columns)
         let detail_layout = Layout::default()
             .direction(Direction::Horizontal)
             .constraints([Constraint::Percentage(50), Constraint::Percentage(50)])
             .split(main_layout[1]);
 
-        self.render_qwerty_stats(frame, detail_layout[0]);
-        self.render_error_heatmap(frame, detail_layout[1]);
+        self.render_qwerty_stats(frame, detail_layout[0], theme);
+        self.render_error_heatmap(frame, detail_layout[1], theme);
 
-        // Footer
-        let footer = Paragraph::new("Press Esc to return to menu")
-            .block(Block::default().borders(Borders::ALL));
+        let footer = Paragraph::new("Press Esc to return to menu").block(
+            Block::default()
+                .borders(Borders::ALL)
+                .style(Style::default().fg(theme.foreground)),
+        );
         frame.render_widget(footer, main_layout[2]);
     }
 
-    fn render_overview(&self, frame: &mut Frame, area: Rect) {
+    fn render_overview(&self, frame: &mut Frame, area: Rect, theme: &ThemeColors) {
         let stats = &self.progress.global_stats;
 
         let text = format!(
@@ -63,12 +64,18 @@ impl StatsView {
             stats.total_characters_typed
         );
 
-        let paragraph =
-            Paragraph::new(text).block(Block::default().title("Overview").borders(Borders::ALL));
+        let paragraph = Paragraph::new(text)
+            .style(Style::default().fg(theme.foreground))
+            .block(
+                Block::default()
+                    .title("Overview")
+                    .borders(Borders::ALL)
+                    .style(Style::default().fg(theme.foreground)),
+            );
         frame.render_widget(paragraph, area);
     }
 
-    fn render_qwerty_stats(&self, frame: &mut Frame, area: Rect) {
+    fn render_qwerty_stats(&self, frame: &mut Frame, area: Rect, theme: &ThemeColors) {
         let stats = &self.progress.global_stats;
 
         let text = format!(
@@ -85,27 +92,33 @@ impl StatsView {
         );
 
         let paragraph = Paragraph::new(text)
-            .block(Block::default().title("QWERTY Stats").borders(Borders::ALL));
+            .style(Style::default().fg(theme.foreground))
+            .block(
+                Block::default()
+                    .title("QWERTY Stats")
+                    .borders(Borders::ALL)
+                    .style(Style::default().fg(theme.foreground)),
+            );
         frame.render_widget(paragraph, area);
     }
 
-    fn render_error_heatmap(&self, frame: &mut Frame, area: Rect) {
-        use crate::stats_manager::StatsManager;
+    fn render_error_heatmap(&self, frame: &mut Frame, area: Rect, theme: &ThemeColors) {
         let stats_manager = StatsManager::new().unwrap_or_else(|_| panic!("Failed to load stats"));
         let problematic = stats_manager.get_problematic_keys(10);
 
         let mut text = Text::from("Problematic Keys:\n");
         for key_stat in &problematic {
             let error_rate = (key_stat.error_count as f64 / key_stat.total_presses as f64) * 100.0;
+            let error_color = if error_rate > 20.0 {
+                theme.error
+            } else {
+                theme.warning
+            };
             let line = Line::from(vec![
                 Span::raw(format!("'{}': ", key_stat.key)),
                 Span::styled(
                     format!("{:.1}% errors", error_rate),
-                    Style::default().fg(if error_rate > 20.0 {
-                        Color::Red
-                    } else {
-                        Color::Yellow
-                    }),
+                    Style::default().fg(error_color),
                 ),
             ]);
             text.lines.push(line);
@@ -116,11 +129,14 @@ impl StatsView {
                 .push(Line::from("No problematic keys yet - keep practicing!"));
         }
 
-        let paragraph = Paragraph::new(text).block(
-            Block::default()
-                .title("Error Heatmap")
-                .borders(Borders::ALL),
-        );
+        let paragraph = Paragraph::new(text)
+            .style(Style::default().fg(theme.foreground))
+            .block(
+                Block::default()
+                    .title("Error Heatmap")
+                    .borders(Borders::ALL)
+                    .style(Style::default().fg(theme.foreground)),
+            );
         frame.render_widget(paragraph, area);
     }
 }
