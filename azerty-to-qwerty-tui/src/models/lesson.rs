@@ -44,6 +44,8 @@ pub struct Exercise {
     pub task: Option<String>,
     #[serde(default)]
     pub expected_final_content: Option<String>,
+    #[serde(default)]
+    pub target_position: Option<(usize, usize)>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]

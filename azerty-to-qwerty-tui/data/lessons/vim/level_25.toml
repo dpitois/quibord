@@ -1,0 +1,59 @@
+id = "vim_level_25"
+level = 25
+category = "vim_advanced"
+title = "Search and Navigation"
+description = "Find and navigate through text efficiently"
+target_wpm = 0
+target_accuracy = 100.0
+hints = [
+    "/pattern - Search forward for pattern",
+    "n - Jump to next match",
+    "N - Jump to previous match",
+    "Press Escape to cancel search"
+]
+estimated_duration_minutes = 8
+
+[[exercises]]
+id = "basic_search"
+content = """function findUser(id) {
+  return database.findUser(id);
+}
+
+function deleteUser(id) {
+  return database.deleteUser(id);
+}"""
+display_mode = "vim_command"
+task = "Search for 'findUser' by typing /findUser and pressing Enter"
+hint = "Type /findUser then press Enter to search"
+target_position = [0, 9]
+
+[[exercises]]
+id = "navigate_matches"
+content = """let apple = 1;
+let banana = 2;
+let apple = 3;
+let cherry = 4;
+let apple = 5;"""
+display_mode = "vim_command"
+task = "Search for 'apple' then use 'n' to jump to the second occurrence"
+hint = "Type /apple, press Enter, then press 'n' to go to next match"
+target_position = [2, 4]
+
+[[exercises]]
+id = "search_and_edit"
+content = """const config = {
+  host: 'localhost',
+  port: 3000,
+  host: 'example.com',
+  debug: true
+};"""
+display_mode = "vim_command"
+task = "Find 'host' occurrences and change the second one to 'server'"
+expected_final_content = """const config = {
+  host: 'localhost',
+  port: 3000,
+  server: 'example.com',
+  debug: true
+};"""
+hint = "Type /host, press Enter, press 'n' to go to second match, then cw to change word"
+

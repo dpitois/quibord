@@ -1,0 +1,80 @@
+id = "vim_level_28"
+level = 28
+category = "vim_advanced"
+title = "Combined Challenges"
+description = "Apply multiple Vim skills to solve complex refactoring tasks"
+target_wpm = 0
+target_accuracy = 100.0
+hints = [
+    "Combine motions for efficiency",
+    "Use . to repeat last change",
+    "Use search with * to find word under cursor",
+    "Plan your sequence of commands before executing"
+]
+estimated_duration_minutes = 15
+
+[[exercises]]
+id = "refactor_variable_names"
+content = """var userName = "Alice";
+var userAge = 30;
+var userEmail = "alice@example.com";
+console.log(userName, userAge, userEmail);"""
+display_mode = "vim_command"
+task = "Change all 'var' to 'const' using efficient Vim commands"
+expected_final_content = """const userName = "Alice";
+const userAge = 30;
+const userEmail = "alice@example.com";
+console.log(userName, userAge, userEmail);"""
+hint = "Use /var to find first, then cw to change word. Then n to go to next and . to repeat the change."
+
+[[exercises]]
+id = "add_trailing_commas"
+content = """const items = [
+  'apple'
+  'banana'
+  'cherry'
+  'date'
+];"""
+display_mode = "vim_command"
+task = "Add commas after each fruit using a macro"
+expected_final_content = """const items = [
+  'apple',
+  'banana',
+  'cherry',
+  'date'
+];"""
+hint = "Record macro qa: A (end of line), , (comma), j (down), q. Then play with @a three times."
+
+[[exercises]]
+id = "remove_console_logs"
+content = """function process() {
+  console.log('step 1');
+  doSomething();
+  console.log('step 2');
+  doSomethingElse();
+  console.log('step 3');
+  return result;
+}"""
+display_mode = "vim_command"
+task = "Remove all console.log lines using substitution"
+expected_final_content = """function process() {
+  doSomething();
+  doSomethingElse();
+  return result;
+}"""
+hint = "Use :%s/console.log(.*);//g to remove all console.log lines (the .* matches everything in parentheses)"
+
+[[exercises]]
+id = "efficient_refactoring"
+content = """let a = 1;
+let b = 2;
+let c = 3;
+let d = 4;"""
+display_mode = "vim_command"
+task = "Change 'let' to 'const' and add 10 to each number (a=11, b=12, etc.)"
+expected_final_content = """const a = 11;
+const b = 12;
+const c = 13;
+const d = 14;"""
+hint = "Use a macro: qa, cw to change 'let' to 'const', w to next word, e to end of number, a to append, type 1, Escape, j, q. Then @a three times."
+

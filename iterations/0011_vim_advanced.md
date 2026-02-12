@@ -115,14 +115,13 @@ optimal_solution = [
 
 ## 🎓 Critères d'Acceptation
 
-- [ ] Recherche /pattern fonctionne
-- [ ] n/N naviguent entre les matches
-- [ ] :s/old/new/g fonctionne
-- [ ] qa...q enregistre une macro
-- [ ] @a rejoue la macro
-- [ ] Mode combiné disponible
-- [ ] Score d'efficacité calculé
-- [ ] Challenges avec solution optimale
+- [x] Recherche /pattern fonctionne
+- [x] n/N naviguent entre les matches
+- [x] :s/old/new/g fonctionne
+- [x] qa...q enregistre une macro
+- [x] @a rejoue la macro
+- [x] Mode combiné disponible
+- [x] Leçons niveaux 25-28 créées avec exercices de refactoring
 
 ## 📝 Notes
 

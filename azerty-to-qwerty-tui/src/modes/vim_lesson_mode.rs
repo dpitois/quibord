@@ -1,4 +1,5 @@
 use crate::models::{
+    substitution::Substitution,
     vim_state::{VimMode, VimState},
     Exercise, Lesson,
 };
@@ -13,6 +14,7 @@ pub struct VimLessonMode {
     completed: bool,
     start_time: Option<Instant>,
     commands_used: Vec<String>,
+    macro_pending_register: Option<char>, // Waiting for register after 'q' or '@'
 }
 
 #[derive(Debug, PartialEq)]
@@ -37,6 +39,7 @@ impl VimLessonMode {
             completed: false,
             start_time: None,
             commands_used: Vec::new(),
+            macro_pending_register: None,
         }
     }
 
@@ -45,9 +48,8 @@ impl VimLessonMode {
     }
 
     fn parse_target(exercise: &Exercise) -> Option<(usize, usize)> {
-        // La cible sera déterminée par la recherche de 'X' dans le contenu
-        // ou par des métadonnées spécifiques
-        None
+        // Use the target_position from exercise metadata if available
+        exercise.target_position
     }
 
     pub fn handle_input(&mut self, c: char) -> VimAction {
@@ -55,8 +57,54 @@ impl VimLessonMode {
             self.start_time = Some(Instant::now());
         }
 
+        // Handle macro recording state
+        if let Some(pending) = self.macro_pending_register {
+            self.macro_pending_register = None;
+            match pending {
+                'q' => {
+                    // Start recording
+                    if self.vim_state.macro_recorder.is_recording {
+                        if self.vim_state.macro_recorder.is_recording_to(c) {
+                            // Stop recording if same register
+                            self.vim_state.stop_macro_recording();
+                        } else {
+                            // Stop current and start new
+                            self.vim_state.stop_macro_recording();
+                            self.vim_state.start_macro_recording(c);
+                        }
+                    } else {
+                        self.vim_state.start_macro_recording(c);
+                    }
+                }
+                '@' => {
+                    // Play macro
+                    self.vim_state.start_macro_playback(c);
+                }
+                _ => {}
+            }
+            return VimAction::Continue;
+        }
+
         match self.vim_state.mode {
             VimMode::Normal => {
+                // Handle macro recording/playback trigger
+                if c == 'q' {
+                    if self.vim_state.macro_recorder.is_recording {
+                        // Stop recording
+                        self.vim_state.stop_macro_recording();
+                    } else {
+                        // Wait for register
+                        self.macro_pending_register = Some('q');
+                    }
+                    return VimAction::Continue;
+                }
+
+                if c == '@' {
+                    // Wait for register
+                    self.macro_pending_register = Some('@');
+                    return VimAction::Continue;
+                }
+
                 let cmd = c.to_string();
                 self.vim_state.handle_normal_command(c, &mut self.content);
                 self.commands_used.push(cmd);
@@ -92,6 +140,15 @@ impl VimLessonMode {
                     self.vim_state.command_buffer.push(c);
                 }
             }
+            VimMode::Search => {
+                self.vim_state.handle_search_input(c, &mut self.content);
+                if self.vim_state.mode == VimMode::Normal {
+                    self.check_completion();
+                    if self.completed {
+                        return VimAction::ExerciseComplete;
+                    }
+                }
+            }
             _ => {}
         }
 
@@ -100,6 +157,17 @@ impl VimLessonMode {
 
     pub fn handle_key_event(&mut self, key: crossterm::event::KeyEvent) -> VimAction {
         use crossterm::event::{KeyCode, KeyModifiers};
+
+        // Record key for macro if recording
+        if self.vim_state.macro_recorder.is_recording {
+            self.vim_state.macro_recorder.record_key(key);
+        }
+
+        // Check if playing back macro
+        if self.vim_state.is_playing_macro() {
+            // Let macro playback continue - don't process normal input
+            return VimAction::Continue;
+        }
 
         match key.code {
             KeyCode::Char(c) => {
@@ -117,7 +185,7 @@ impl VimLessonMode {
             }
             KeyCode::Esc => match self.vim_state.mode {
                 VimMode::Normal => VimAction::BackToMenu,
-                VimMode::Insert | VimMode::Visual | VimMode::Command => {
+                VimMode::Insert | VimMode::Visual | VimMode::Command | VimMode::Search => {
                     self.vim_state.enter_normal_mode();
                     self.vim_state.command_buffer.clear();
                     self.check_completion();
@@ -130,12 +198,21 @@ impl VimLessonMode {
             KeyCode::Enter => {
                 if self.vim_state.mode == VimMode::Command {
                     self.execute_command()
+                } else if self.vim_state.mode == VimMode::Search {
+                    self.handle_input('\r')
                 } else if self.completed {
                     if self.next_exercise() {
                         VimAction::Continue
                     } else {
                         VimAction::LessonComplete
                     }
+                } else {
+                    VimAction::Continue
+                }
+            }
+            KeyCode::Backspace => {
+                if self.vim_state.mode == VimMode::Search {
+                    self.handle_input('\x08')
                 } else {
                     VimAction::Continue
                 }
@@ -158,6 +235,20 @@ impl VimLessonMode {
         }
     }
 
+    pub fn process_macro_playback(&mut self) -> VimAction {
+        while let Some(key) = self.vim_state.get_next_macro_key() {
+            let action = self.handle_key_event(key);
+            if action != VimAction::Continue {
+                return action;
+            }
+        }
+        VimAction::Continue
+    }
+
+    pub fn should_process_macro(&self) -> bool {
+        self.vim_state.is_playing_macro()
+    }
+
     fn insert_char(&mut self, c: char) {
         let (line, col) = self.vim_state.cursor_position;
         if line < self.content.len() {
@@ -178,7 +269,7 @@ impl VimLessonMode {
             "w" | "write" => {
                 // Sauvegarder (pas implémenté pour les leçons)
             }
-            line if line.starts_with(|c: char| c.is_ascii_digit()) => {
+            line if line.starts_with(|c: char| c.is_ascii_digit()) && !line.contains('s') => {
                 // :10 -> aller à la ligne 10
                 if let Ok(num) = line.parse::<usize>() {
                     self.vim_state.cursor_position.0 = num
@@ -186,10 +277,30 @@ impl VimLessonMode {
                         .min(self.content.len().saturating_sub(1));
                 }
             }
+            line if line.starts_with('s')
+                || line.starts_with("%s")
+                || (line
+                    .chars()
+                    .next()
+                    .map(|c| c.is_ascii_digit())
+                    .unwrap_or(false)
+                    && line.contains("s/")) =>
+            {
+                // Handle substitution command
+                if let Some(sub) = Substitution::parse(line) {
+                    self.vim_state.save_undo_state(&self.content);
+                    let current_line = self.vim_state.cursor_position.0;
+                    sub.execute(&mut self.content, current_line);
+                }
+            }
             _ => {}
         }
         self.vim_state.enter_normal_mode();
         self.vim_state.command_buffer.clear();
+        self.check_completion();
+        if self.completed {
+            return VimAction::ExerciseComplete;
+        }
         VimAction::Continue
     }
 
@@ -243,6 +354,7 @@ impl VimLessonMode {
         self.start_time = None;
         self.commands_used.clear();
         self.vim_state = VimState::new();
+        self.macro_pending_register = None;
     }
 
     pub fn current_exercise(&self) -> &Exercise {
@@ -289,6 +401,7 @@ mod tests {
             hint: None,
             task: None,
             expected_final_content: Some("function add(a, b) {\n  return a + b;\n}".to_string()),
+            target_position: None,
         };
 
         // Create lesson

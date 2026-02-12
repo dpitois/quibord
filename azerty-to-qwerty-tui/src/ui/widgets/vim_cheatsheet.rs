@@ -11,11 +11,12 @@ impl VimCheatsheet {
     pub fn render_compact(area: Rect, buf: &mut Buffer, mode: VimMode) {
         let text = match mode {
             VimMode::Normal => {
-                "hjkl:nav | iIaAoO:insert | ciw:change | dd:del | yy:yank | p:paste | u:undo"
+                "hjkl:nav | iIaAoO:insert | ciw:change | dd:del | yy:yank | p:paste | u:undo | /:search | q:@:macro"
             }
             VimMode::Insert => "ESC:normal | Type to insert",
             VimMode::Visual => "ESC:normal | d:delete | y:yank | c:change",
-            VimMode::Command => "ESC:cancel | Enter:execute",
+            VimMode::Command => "ESC:cancel | Enter:execute | :s/old/new/g",
+            VimMode::Search => "ESC:cancel | Enter:search | Type pattern",
         };
 
         buf.set_string(area.x, area.y, text, Style::default().fg(Color::Cyan));
@@ -71,6 +72,22 @@ MODES:
   v           Visual mode
   :           Command mode
   ESC         Return to normal mode
+
+SEARCH:
+  /pattern    Search forward for pattern
+  n           Next match
+  N           Previous match
+
+MACROS:
+  qa          Start recording macro to register 'a'
+  q           Stop recording
+  @a          Play macro from register 'a'
+
+SUBSTITUTION:
+  :s/old/new/      Replace first occurrence on current line
+  :s/old/new/g     Replace all on current line
+  :%s/old/new/g    Replace all in file
+  :5,10s/old/new/  Replace on lines 5-10
 
 COMMANDS:
   :q          Quit

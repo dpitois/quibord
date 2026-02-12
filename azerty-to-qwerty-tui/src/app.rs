@@ -165,6 +165,7 @@ impl App {
             crate::models::vim_state::VimMode::Insert => "INSERT",
             crate::models::vim_state::VimMode::Visual => "VISUAL",
             crate::models::vim_state::VimMode::Command => "COMMAND",
+            crate::models::vim_state::VimMode::Search => "SEARCH",
         };
 
         let header_text = format!(
@@ -221,13 +222,16 @@ impl App {
         // Cheat sheet
         let cheat_text = match vim_mode.vim_state().mode {
             crate::models::vim_state::VimMode::Normal => {
-                "hjkl:nav | i:insert | v:visual | ::command | w/b/e:words"
+                "hjkl:nav | i:insert | v:visual | ::command | /:search | q/@:macro"
             }
             crate::models::vim_state::VimMode::Insert => "ESC:normal | Type to insert",
             crate::models::vim_state::VimMode::Visual => {
                 "ESC:normal | d:delete | y:yank | c:change"
             }
-            crate::models::vim_state::VimMode::Command => "ESC:cancel | Enter:execute",
+            crate::models::vim_state::VimMode::Command => {
+                "ESC:cancel | Enter:execute | :s/old/new/g"
+            }
+            crate::models::vim_state::VimMode::Search => "Type pattern | Enter:search | Esc:cancel",
         };
         let cheat_block = Block::default().title("Cheat Sheet").borders(Borders::ALL);
         let cheat_paragraph = Paragraph::new(cheat_text).block(cheat_block);
@@ -239,7 +243,7 @@ impl App {
         } else {
             match vim_mode.vim_state().mode {
                 crate::models::vim_state::VimMode::Normal => {
-                    "hjkl: navigate | i: insert | ::command | Esc: menu".to_string()
+                    "hjkl: navigate | i: insert | ::command | /:search | Esc: menu".to_string()
                 }
                 crate::models::vim_state::VimMode::Insert => {
                     "Type to insert | Esc: normal mode".to_string()
@@ -250,6 +254,10 @@ impl App {
                 crate::models::vim_state::VimMode::Command => {
                     let cmd = &vim_mode.vim_state().command_buffer;
                     format!(":{} | Enter: execute | Esc: cancel", cmd)
+                }
+                crate::models::vim_state::VimMode::Search => {
+                    let pattern = &vim_mode.vim_state().search_state.pattern;
+                    format!("/{} | Enter: search | Esc: cancel", pattern)
                 }
             }
         };

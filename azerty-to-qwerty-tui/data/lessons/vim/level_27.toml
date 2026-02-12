@@ -1,0 +1,63 @@
+id = "vim_level_27"
+level = 27
+category = "vim_advanced"
+title = "Substitution - Search and Replace"
+description = "Replace text efficiently with :s command"
+target_wpm = 0
+target_accuracy = 100.0
+hints = [
+    ":s/old/new/ - Replace first occurrence on current line",
+    ":s/old/new/g - Replace all occurrences on current line",
+    ":%s/old/new/g - Replace all occurrences in file",
+    ":5,10s/old/new/ - Replace on lines 5 to 10"
+]
+estimated_duration_minutes = 10
+
+[[exercises]]
+id = "basic_substitution"
+content = """let name = "foo";
+let value = foo + 1;
+return foo;"""
+display_mode = "vim_command"
+task = "Use :s/foo/bar/ to replace first 'foo' with 'bar'"
+expected_final_content = """let name = "bar";
+let value = foo + 1;
+return foo;"""
+hint = "Type :s/foo/bar/ and press Enter to replace first occurrence on current line"
+
+[[exercises]]
+id = "global_substitution_line"
+content = """foo bar foo"""
+display_mode = "vim_command"
+task = "Replace all 'foo' with 'baz' on the current line using :s/foo/baz/g"
+expected_final_content = """baz bar baz"""
+hint = "The 'g' flag at the end means 'global' - replace all occurrences on the line"
+
+[[exercises]]
+id = "whole_file_substitution"
+content = """var x = 1;
+var y = 2;
+var z = 3;"""
+display_mode = "vim_command"
+task = "Replace all 'var' with 'const' in the entire file using :%s/var/const/g"
+expected_final_content = """const x = 1;
+const y = 2;
+const z = 3;"""
+hint = "The % means 'whole file', s means substitute, and g means global (all occurrences)"
+
+[[exercises]]
+id = "line_range_substitution"
+content = """line 1
+line 2
+change this line
+change this line
+line 5"""
+display_mode = "vim_command"
+task = "Replace 'change' with 'modify' only on lines 3-4 using :3,4s/change/modify/"
+expected_final_content = """line 1
+line 2
+modify this line
+modify this line
+line 5"""
+hint = "The range 3,4 means only apply substitution on lines 3 and 4"
+

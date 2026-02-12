@@ -1,4 +1,9 @@
-use crate::models::text_objects::{TextObject, TextObjectRange};
+use crate::models::{
+    macro_recorder::MacroRecorder,
+    search_state::SearchState,
+    text_objects::{TextObject, TextObjectRange},
+};
+use crossterm::event::KeyEvent;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -8,6 +13,7 @@ pub enum VimMode {
     Insert,
     Visual,
     Command,
+    Search,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -34,6 +40,10 @@ pub struct VimState {
     pub clipboard: String,                         // Default register
     pub pending_command: Option<char>,             // For commands waiting for motion (d, c, y)
     pub pending_text_object: Option<(char, char)>, // For text objects: (operator, i/a)
+    pub search_state: SearchState,
+    pub macro_recorder: MacroRecorder,
+    pub macro_playback: Option<Vec<KeyEvent>>, // Keys being played back
+    pub macro_playback_idx: usize,             // Current position in playback
 }
 
 impl VimState {
@@ -50,6 +60,10 @@ impl VimState {
             clipboard: String::new(),
             pending_command: None,
             pending_text_object: None,
+            search_state: SearchState::new(),
+            macro_recorder: MacroRecorder::new(),
+            macro_playback: None,
+            macro_playback_idx: 0,
         }
     }
 
@@ -239,6 +253,80 @@ impl VimState {
         self.visual_start = Some(self.cursor_position);
     }
 
+    pub fn enter_search_mode(&mut self) {
+        self.mode = VimMode::Search;
+        self.search_state.start_search();
+    }
+
+    pub fn exit_search_mode(&mut self) {
+        self.mode = VimMode::Normal;
+    }
+
+    pub fn is_playing_macro(&self) -> bool {
+        self.macro_playback.is_some()
+    }
+
+    pub fn start_macro_playback(&mut self, register: char) {
+        if let Some(keys) = self.macro_recorder.get_macro(register).cloned() {
+            self.macro_playback = Some(keys);
+            self.macro_playback_idx = 0;
+        }
+    }
+
+    pub fn get_next_macro_key(&mut self) -> Option<KeyEvent> {
+        if let Some(ref keys) = self.macro_playback {
+            if self.macro_playback_idx < keys.len() {
+                let key = keys[self.macro_playback_idx];
+                self.macro_playback_idx += 1;
+                Some(key)
+            } else {
+                self.macro_playback = None;
+                self.macro_playback_idx = 0;
+                None
+            }
+        } else {
+            None
+        }
+    }
+
+    pub fn handle_search_input(&mut self, c: char, content: &mut Vec<String>) -> bool {
+        match c {
+            '\x1b' => {
+                // Escape - cancel search
+                self.search_state.cancel_search();
+                self.exit_search_mode();
+                false
+            }
+            '\n' | '\r' => {
+                // Enter - execute search
+                self.search_state.execute_search(content);
+                self.exit_search_mode();
+                // Jump to first match if found
+                if let Some((line, col)) = self.search_state.get_current_match() {
+                    self.cursor_position = (line, col);
+                }
+                true
+            }
+            '\x08' | '\x7f' => {
+                // Backspace
+                self.search_state.remove_last_char();
+                false
+            }
+            _ => {
+                self.search_state.add_char(c);
+                false
+            }
+        }
+    }
+
+    pub fn start_macro_recording(&mut self, register: char) {
+        self.macro_recorder.start_recording(register);
+    }
+
+    pub fn stop_macro_recording(&mut self) {
+        self.macro_recorder.stop_recording();
+    }
+
     pub fn move_cursor(
         &mut self,
         delta_line: isize,
@@ -383,6 +471,25 @@ impl VimState {
 
             // Undo/Redo
             'u' => {} // Handled in vim_lesson_mode
+
+            // Search
+            '/' => self.enter_search_mode(),
+            'n' => {
+                if let Some((line, col)) = self.search_state.next_match() {
+                    self.cursor_position = (line, col);
+                }
+            }
+            'N' => {
+                if let Some((line, col)) = self.search_state.prev_match() {
+                    self.cursor_position = (line, col);
+                }
+            }
+
+            // Macro recording - handled in vim_lesson_mode to record keys
+            'q' => {} // Handled in vim_lesson_mode
+
+            // Macro playback - handled in vim_lesson_mode
+            '@' => {} // Handled in vim_lesson_mode
 
             _ => {}
         }

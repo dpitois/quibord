@@ -1,0 +1,53 @@
+id = "vim_level_26"
+level = 26
+category = "vim_advanced"
+title = "Macros - Automating Repetitive Tasks"
+description = "Record and replay sequences of commands"
+target_wpm = 0
+target_accuracy = 100.0
+hints = [
+    "qa - Start recording macro to register 'a'",
+    "q - Stop recording (press again)",
+    "@a - Play macro from register 'a'",
+    "@@ - Replay last macro"
+]
+estimated_duration_minutes = 10
+
+[[exercises]]
+id = "record_simple_macro"
+content = """line one
+line two
+line three"""
+display_mode = "vim_command"
+task = "Record a macro that adds a semicolon at the end of a line"
+hint = "Start with qa, then A to append at end, type ;, press Escape, then q to stop"
+expected_final_content = """line one;
+line two
+line three"""
+
+[[exercises]]
+id = "play_macro"
+content = """first
+second
+third
+fourth"""
+display_mode = "vim_command"
+task = "Record a macro (qa...q) that capitalizes the first letter, then play it on other lines"
+hint = "qa to start, ^ to go to start of line, ~ to toggle case, j to go down, q to stop. Then @a to play."
+expected_final_content = """First
+Second
+Third
+Fourth"""
+
+[[exercises]]
+id = "macro_with_movement"
+content = """const x = 1;
+const y = 2;
+const z = 3;"""
+display_mode = "vim_command"
+task = "Record a macro that changes 'const' to 'let' and moves to next line"
+hint = "qa, cw to change word, type 'let', Escape, j to go down, q to stop. Then @a twice."
+expected_final_content = """let x = 1;
+let y = 2;
+let z = 3;"""
+

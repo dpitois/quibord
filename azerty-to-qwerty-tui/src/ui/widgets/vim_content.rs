@@ -58,6 +58,7 @@ impl<'a> Widget for VimContentWidget<'a> {
                         VimMode::Insert => Style::default().bg(Color::Green).fg(Color::Black),
                         VimMode::Visual => Style::default().bg(Color::Blue).fg(Color::White),
                         VimMode::Command => Style::default().bg(Color::Yellow).fg(Color::Black),
+                        VimMode::Search => Style::default().bg(Color::Magenta).fg(Color::White),
                     }
                 } else if self.target == Some((line_idx, col_idx)) || ch == 'X' {
                     // Cible
