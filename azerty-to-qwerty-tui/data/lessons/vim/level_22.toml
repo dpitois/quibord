@@ -1,0 +1,45 @@
+id = "vim_level_22"
+level = 22
+category = "vim_text_objects"
+title = "Quote Objects (i\", a\")"
+description = "Work with quoted strings efficiently"
+target_wpm = 0
+target_accuracy = 100.0
+hints = [
+    "i\" = inside double quotes",
+    "a\" = around double quotes (includes quotes)",
+    "ci\" = change inside double quotes",
+    "da\" = delete around double quotes"
+]
+estimated_duration_minutes = 8
+
+[[exercises]]
+id = "change_inside_quotes"
+content = """const message = "Hello World";
+console.log(message);"""
+display_mode = "vim_command"
+task = "Change the message content to 'Goodbye' using ci\""
+expected_final_content = """const message = "Goodbye";
+console.log(message);"""
+hint = "Position cursor anywhere inside the quotes and type ci\", then type 'Goodbye' and Escape"
+
+[[exercises]]
+id = "delete_around_quotes"
+content = """console.log("debug info");
+return true;"""
+display_mode = "vim_command"
+task = "Delete the entire quoted string including quotes using da\""
+expected_final_content = """console.log();
+return true;"""
+hint = "Position cursor on the quoted text and type da\" to delete quotes and content"
+
+[[exercises]]
+id = "single_quotes"
+content = """const name = 'John Doe';
+const greeting = 'Hello';"""
+display_mode = "vim_command"
+task = "Change the name to 'Jane Smith' using ci'"
+expected_final_content = """const name = 'Jane Smith';
+const greeting = 'Hello';"""
+hint = "Use ci' (change inside single quotes) on the name"
+

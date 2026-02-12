@@ -1,0 +1,46 @@
+id = "vim_level_23"
+level = 23
+category = "vim_text_objects"
+title = "Parenthesis Objects (i(, a()"
+description = "Select and edit content inside parentheses"
+target_wpm = 0
+target_accuracy = 100.0
+hints = [
+    "i( = inside parentheses",
+    "a( = around parentheses (includes parentheses)",
+    "ci( = change inside parentheses",
+    "di( = delete inside parentheses",
+    "Works with i) and a) too!"
+]
+estimated_duration_minutes = 8
+
+[[exercises]]
+id = "change_inside_parens"
+content = """console.log(someVariable);"""
+display_mode = "vim_command"
+task = "Change 'someVariable' to 'result' using ci("
+expected_final_content = """console.log(result);"""
+hint = "Position cursor inside parentheses and type ci(, then type 'result' and Escape"
+
+[[exercises]]
+id = "delete_inside_parens"
+content = """if (condition && other) {
+  return true;
+}"""
+display_mode = "vim_command"
+task = "Delete everything inside the if condition parentheses using di("
+expected_final_content = """if () {
+  return true;
+}"""
+hint = "Position cursor inside the condition and type di("
+
+[[exercises]]
+id = "bracket_objects"
+content = """const array = [1, 2, 3, 4, 5];
+console.log(array);"""
+display_mode = "vim_command"
+task = "Change array contents to '10, 20, 30' using ci["
+expected_final_content = """const array = [10, 20, 30];
+console.log(array);"""
+hint = "Position cursor inside brackets and type ci[, then type the new values"
+

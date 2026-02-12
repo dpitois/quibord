@@ -1,0 +1,62 @@
+id = "vim_level_24"
+level = 24
+category = "vim_text_objects"
+title = "Brace Objects (i{, a{)"
+description = "Select and edit code blocks with braces"
+target_wpm = 0
+target_accuracy = 100.0
+hints = [
+    "i{ = inside braces",
+    "a{ = around braces (includes braces)",
+    "ci{ = change inside braces",
+    "di{ = delete inside braces",
+    "Perfect for function bodies!",
+    "Works with i} and a} too!"
+]
+estimated_duration_minutes = 8
+
+[[exercises]]
+id = "change_inside_braces"
+content = """function example() {
+  console.log("test");
+  return true;
+}"""
+display_mode = "vim_command"
+task = "Delete the function body with di{ then add new content"
+expected_final_content = """function example() {
+  // TODO
+}"""
+hint = "Position cursor inside the function body and type di{ to clear it, then type the comment"
+
+[[exercises]]
+id = "change_function_body"
+content = """const obj = {
+  name: "test",
+  value: 42,
+  active: true
+};"""
+display_mode = "vim_command"
+task = "Replace object contents with 'id: 1' using ci{"
+expected_final_content = """const obj = {
+  id: 1
+};"""
+hint = "Type ci{ to select inside braces, then type the new property"
+
+[[exercises]]
+id = "nested_objects"
+content = """function outer() {
+  function inner() {
+    return 42;
+  }
+  return inner();
+}"""
+display_mode = "vim_command"
+task = "Change the inner function body to 'return 0;'"
+expected_final_content = """function outer() {
+  function inner() {
+    return 0;
+  }
+  return inner();
+}"""
+hint = "Place cursor inside the inner function's braces and use ci{"
+

@@ -15,6 +15,7 @@ pub struct VimLessonMode {
     commands_used: Vec<String>,
 }
 
+#[derive(Debug, PartialEq)]
 pub enum VimAction {
     Continue,
     ExerciseComplete,
@@ -198,7 +199,10 @@ impl VimLessonMode {
         // Check if exercise has expected final content
         if let Some(expected) = &exercise.expected_final_content {
             let actual = self.content.join("\n");
-            self.completed = actual == *expected;
+            // Normalize by trimming trailing whitespace from both strings
+            let actual_normalized = actual.trim_end();
+            let expected_normalized = expected.trim_end();
+            self.completed = actual_normalized == expected_normalized;
             return;
         }
 
@@ -267,5 +271,74 @@ impl VimLessonMode {
 
     pub fn total_exercises(&self) -> usize {
         self.lesson.exercises.len()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::LessonCategory;
+
+    #[test]
+    fn test_lesson_21_ex1_completion() {
+        // Create exercise
+        let exercise = Exercise {
+            id: "change_inner_word".to_string(),
+            content: "function calculateSum(a, b) {\n  return a + b;\n}".to_string(),
+            display_mode: crate::models::DisplayMode::VimCommand,
+            hint: None,
+            task: None,
+            expected_final_content: Some("function add(a, b) {\n  return a + b;\n}".to_string()),
+        };
+
+        // Create lesson
+        let lesson = Lesson {
+            id: "vim_level_21".to_string(),
+            level: 21,
+            category: LessonCategory::VimTextObjects,
+            title: "Word Objects".to_string(),
+            description: "Test".to_string(),
+            exercises: vec![exercise],
+            target_wpm: 0,
+            target_accuracy: 100.0,
+            focus_keys: vec![],
+            hints: vec![],
+            estimated_duration_minutes: 5,
+        };
+
+        // Create mode
+        let mut mode = VimLessonMode::new(lesson);
+
+        // Move cursor to position of 'calculateSum' (line 0, col 12)
+        mode.vim_state.cursor_position = (0, 12);
+
+        // Execute ciw: 'c', then 'i', then 'w'
+        mode.handle_input('c');
+        mode.handle_input('i');
+        mode.handle_input('w');
+
+        // Should be in insert mode now, type 'add'
+        assert_eq!(mode.vim_state.mode, VimMode::Insert);
+
+        mode.handle_input('a');
+        mode.handle_input('d');
+        mode.handle_input('d');
+
+        // Check content
+        let content_str = mode.content.join("\n");
+        eprintln!("Content after typing: {:?}", content_str);
+
+        // Press Escape to exit insert mode and check completion
+        let result = mode.handle_input('\x1b');
+
+        eprintln!("Completed: {}", mode.completed);
+        eprintln!("Content: {:?}", mode.content.join("\n"));
+        eprintln!(
+            "Expected: {:?}",
+            mode.lesson.exercises[0].expected_final_content
+        );
+
+        assert!(mode.completed, "Exercise should be completed");
+        assert_eq!(result, VimAction::ExerciseComplete);
     }
 }

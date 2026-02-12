@@ -10,7 +10,9 @@ pub struct VimCheatsheet;
 impl VimCheatsheet {
     pub fn render_compact(area: Rect, buf: &mut Buffer, mode: VimMode) {
         let text = match mode {
-            VimMode::Normal => "hjkl:nav | iIaAoO:insert | dd:del | yy:yank | p:paste | u:undo",
+            VimMode::Normal => {
+                "hjkl:nav | iIaAoO:insert | ciw:change | dd:del | yy:yank | p:paste | u:undo"
+            }
             VimMode::Insert => "ESC:normal | Type to insert",
             VimMode::Visual => "ESC:normal | d:delete | y:yank | c:change",
             VimMode::Command => "ESC:cancel | Enter:execute",
@@ -45,6 +47,14 @@ EDITING:
   cw          Change word
   cc          Change line
   C           Change to end of line
+
+TEXT OBJECTS:
+  iw/aw       Inner/Around word (ciw, daw)
+  i"/a"       Inner/Around quotes (ci", da")
+  i'/a'       Inner/Around single quotes
+  i(/a(       Inner/Around parentheses (ci(, di))
+  i{/a{       Inner/Around braces (ci{, di})
+  i[/a[       Inner/Around brackets
 
 COPY/PASTE:
   yy          Yank (copy) line

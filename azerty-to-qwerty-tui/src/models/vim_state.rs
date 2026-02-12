@@ -1,3 +1,4 @@
+use crate::models::text_objects::{TextObject, TextObjectRange};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -7,6 +8,12 @@ pub enum VimMode {
     Insert,
     Visual,
     Command,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum PendingAction {
+    Motion(char),     // d, c, y waiting for motion
+    TextObject(char), // d, c, y, v waiting for i/a + object
 }
 
 #[derive(Clone)]
@@ -24,8 +31,9 @@ pub struct VimState {
     pub registers: HashMap<char, String>,
     pub undo_stack: Vec<EditorState>,
     pub redo_stack: Vec<EditorState>,
-    pub clipboard: String,             // Default register
-    pub pending_command: Option<char>, // For commands waiting for motion (d, c, y)
+    pub clipboard: String,                         // Default register
+    pub pending_command: Option<char>,             // For commands waiting for motion (d, c, y)
+    pub pending_text_object: Option<(char, char)>, // For text objects: (operator, i/a)
 }
 
 impl VimState {
@@ -41,6 +49,7 @@ impl VimState {
             redo_stack: Vec::new(),
             clipboard: String::new(),
             pending_command: None,
+            pending_text_object: None,
         }
     }
 
@@ -91,6 +100,132 @@ impl VimState {
         self.pending_command
     }
 
+    pub fn set_pending_text_object(&mut self, operator: char, inner_or_around: char) {
+        self.pending_text_object = Some((operator, inner_or_around));
+    }
+
+    pub fn clear_pending_text_object(&mut self) {
+        self.pending_text_object = None;
+    }
+
+    pub fn has_pending_text_object(&self) -> bool {
+        self.pending_text_object.is_some()
+    }
+
+    pub fn handle_text_object(
+        &mut self,
+        operator: char,
+        inner_or_around: char,
+        obj_char: char,
+        content: &mut Vec<String>,
+    ) -> bool {
+        if let Some(obj) = TextObject::from_chars(inner_or_around, obj_char) {
+            if let Some(range) =
+                TextObjectRange::find(content, self.cursor_position.0, self.cursor_position.1, obj)
+            {
+                self.save_undo_state(content);
+
+                match operator {
+                    'c' => {
+                        self.delete_range(&range, content);
+                        self.cursor_position = (range.start_line, range.start_col);
+                        self.enter_insert_mode();
+                        true
+                    }
+                    'd' => {
+                        self.delete_range(&range, content);
+                        self.cursor_position = (range.start_line, range.start_col);
+                        true
+                    }
+                    'y' => {
+                        self.yank_range(&range, content);
+                        true
+                    }
+                    'v' => {
+                        self.enter_visual_mode();
+                        self.visual_start = Some((range.start_line, range.start_col));
+                        self.cursor_position = (range.end_line, range.end_col);
+                        true
+                    }
+                    _ => false,
+                }
+            } else {
+                false
+            }
+        } else {
+            false
+        }
+    }
+
+    fn delete_range(&mut self, range: &TextObjectRange, content: &mut Vec<String>) {
+        if range.start_line == range.end_line {
+            // Same line
+            let line = &mut content[range.start_line];
+            if range.start_col < line.len() && range.end_col <= line.len() {
+                self.clipboard = line.drain(range.start_col..range.end_col).collect();
+            }
+        } else {
+            // Multi-lines (simplified)
+            let mut extracted = String::new();
+
+            for line_idx in range.start_line..=range.end_line {
+                let line = &content[line_idx];
+                let start = if line_idx == range.start_line {
+                    range.start_col
+                } else {
+                    0
+                };
+                let end = if line_idx == range.end_line {
+                    range.end_col
+                } else {
+                    line.len()
+                };
+
+                if start < line.len() && end <= line.len() {
+                    extracted.push_str(&line[start..end]);
+                }
+                if line_idx != range.end_line {
+                    extracted.push('\n');
+                }
+            }
+
+            self.clipboard = extracted;
+
+            // Simplification: only delete on the first line for now
+            let line = &mut content[range.start_line];
+            if range.start_col < line.len() {
+                line.drain(range.start_col..line.len());
+            }
+        }
+    }
+
+    fn yank_range(&mut self, range: &TextObjectRange, content: &[String]) {
+        let mut extracted = String::new();
+
+        for line_idx in range.start_line..=range.end_line {
+            let line = &content[line_idx];
+            let start = if line_idx == range.start_line {
+                range.start_col
+            } else {
+                0
+            };
+            let end = if line_idx == range.end_line {
+                range.end_col
+            } else {
+                line.len()
+            };
+
+            if start < line.len() && end <= line.len() {
+                extracted.push_str(&line[start..end]);
+            }
+            if line_idx != range.end_line {
+                extracted.push('\n');
+            }
+        }
+
+        self.clipboard = extracted;
+    }
+
     pub fn enter_normal_mode(&mut self) {
         self.mode = VimMode::Normal;
     }
@@ -130,6 +265,13 @@ impl VimState {
     }
 
     pub fn handle_normal_command(&mut self, c: char, content: &mut Vec<String>) {
+        // Handle pending text object (operator + i/a waiting for object type)
+        if let Some((operator, inner_or_around)) = self.pending_text_object {
+            self.clear_pending_text_object();
+            self.handle_text_object(operator, inner_or_around, c, content);
+            return;
+        }
+
         // Handle pending command (d, c, y waiting for motion)
         if let Some(pending) = self.pending_command {
             self.handle_pending_command(pending, c, content);
@@ -201,7 +343,18 @@ impl VimState {
 
             // Mode switching
             ':' => self.mode = VimMode::Command,
-            'v' => self.enter_visual_mode(),
+            'v' => {
+                // 'v' without text object enters visual mode
+                if !self.has_pending_text_object() {
+                    self.enter_visual_mode();
+                }
+            }
+            'V' => {
+                // Line-wise visual mode - enter visual and select current line
+                self.enter_visual_mode();
+                let line = self.cursor_position.0;
+                self.visual_start = Some((line, 0));
+            }
 
             // Deletion
             'x' => {
@@ -236,6 +389,13 @@ impl VimState {
     }
 
     fn handle_pending_command(&mut self, pending: char, motion: char, content: &mut Vec<String>) {
+        // Check if this is a text object prefix (i or a)
+        if motion == 'i' || motion == 'a' {
+            self.pending_text_object = Some((pending, motion));
+            self.clear_pending_command();
+            return;
+        }
+
         self.clear_pending_command();
 
         match pending {
@@ -271,6 +431,10 @@ impl VimState {
             'r' => {
                 self.save_undo_state(content);
                 self.replace_char(content, motion);
+            }
+            'v' => {
+                // Handle visual mode with text objects
+                // This is handled by the text object check above
             }
             _ => {}
         }

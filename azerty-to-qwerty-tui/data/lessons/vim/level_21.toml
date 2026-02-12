@@ -1,0 +1,46 @@
+id = "vim_level_21"
+level = 21
+category = "vim_text_objects"
+title = "Word Objects (iw, aw)"
+description = "Select and operate on words with precision"
+target_wpm = 0
+target_accuracy = 100.0
+hints = [
+    "iw = inner word (just the word)",
+    "aw = around word (word + trailing space)",
+    "ciw = change inner word (delete word and enter insert mode)",
+    "daw = delete around word (word + space)"
+]
+estimated_duration_minutes = 8
+
+[[exercises]]
+id = "change_inner_word"
+content = """function calculateSum(a, b) {
+  return a + b;
+}"""
+display_mode = "vim_command"
+task = "Change 'calculateSum' to 'add' using ciw"
+expected_final_content = """function add(a, b) {
+  return a + b;
+}"""
+hint = "Position cursor on 'calculateSum' and type ciw, then type 'add' and press Escape"
+
+[[exercises]]
+id = "delete_around_word"
+content = """let myVariable = 42;
+let result = myVariable * 2;"""
+display_mode = "vim_command"
+task = "Delete 'myVariable' including the space after it using daw"
+expected_final_content = """let result = myVariable * 2;"""
+hint = "Position cursor on first 'myVariable' and type daw"
+
+[[exercises]]
+id = "yank_inner_word"
+content = """const username = 'admin';
+console.log(username);"""
+display_mode = "vim_command"
+task = "Yank the word 'username' then paste it after 'console.log'"
+expected_final_content = """const username = 'admin';
+console.log(usernameusername);"""
+hint = "yiw to yank inner word, then move after 'log(' and press p to paste"
+

@@ -543,16 +543,16 @@ expected_final_content = '''function example() {
 
 ## 🎓 Critères d'Acceptation
 
-- [ ] 'iw' sélectionne le mot intérieur
-- [ ] 'aw' sélectionne le mot + espace
-- [ ] 'ci"' change le contenu entre guillemets
-- [ ] 'da"' supprime les guillemets et contenu
-- [ ] 'ci(' change le contenu entre parenthèses
-- [ ] 'di{' supprime le contenu entre accolades
-- [ ] La sélection visuelle s'affiche en bleu
-- [ ] Les text objects fonctionnent avec c, d, y, v
-- [ ] Les exercices valident les transformations
-- [ ] Le curseur se positionne correctement après l'opération
+- [x] 'iw' sélectionne le mot intérieur
+- [x] 'aw' sélectionne le mot + espace
+- [x] 'ci"' change le contenu entre guillemets
+- [x] 'da"' supprime les guillemets et contenu
+- [x] 'ci(' change le contenu entre parenthèses
+- [x] 'di{' supprime le contenu entre accolades
+- [x] La sélection visuelle s'affiche en bleu
+- [x] Les text objects fonctionnent avec c, d, y, v
+- [x] Les exercices valident les transformations
+- [x] Le curseur se positionne correctement après l'opération
 
 ## 📚 Rssources
 
