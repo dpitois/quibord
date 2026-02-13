@@ -76,55 +76,30 @@ public class VimEngine
 
     public void HandleInput(char c)
     {
-        if (Mode == VimMode.Insert)
-        {
-            HandleInsertInput(c);
-        }
-        else if (Mode == VimMode.Normal)
-        {
-            HandleNormalInput(c);
-        }
+        if (Mode == VimMode.Insert) HandleInsertInput(c);
+        else if (Mode == VimMode.Normal) HandleNormalInput(c);
     }
 
     private void HandleInsertInput(char c)
     {
-        if (c == '\u001b') // Escape
-        {
-            Mode = VimMode.Normal;
-            CursorCol = Math.Max(0, CursorCol - 1);
-            return;
-        }
-
+        if (c == '\u001b') { Mode = VimMode.Normal; CursorCol = Math.Max(0, CursorCol - 1); return; }
         SaveUndoState();
         string line = Content[CursorLine];
-        
-        if (c == '\r' || c == '\n')
-        {
-            string firstPart = line[..CursorCol];
-            string secondPart = line[CursorCol..];
-            Content[CursorLine] = firstPart;
-            Content.Insert(CursorLine + 1, secondPart);
-            CursorLine++;
-            CursorCol = 0;
+        if (c == '\r' || c == '\n') {
+            Content[CursorLine] = line[..CursorCol];
+            Content.Insert(CursorLine + 1, line[CursorCol..]);
+            CursorLine++; CursorCol = 0;
         }
-        else if (c == '\b' || c == (char)127) // Backspace
-        {
-            if (CursorCol > 0)
-            {
-                Content[CursorLine] = line.Remove(CursorCol - 1, 1);
-                CursorCol--;
-            }
-            else if (CursorLine > 0)
-            {
-                string prevLine = Content[CursorLine - 1];
-                CursorCol = prevLine.Length;
-                Content[CursorLine - 1] = prevLine + line;
+        else if (c == '\b' || c == (char)127) {
+            if (CursorCol > 0) { Content[CursorLine] = line.Remove(CursorCol - 1, 1); CursorCol--; }
+            else if (CursorLine > 0) {
+                int oldLen = Content[CursorLine - 1].Length;
+                Content[CursorLine - 1] += line;
                 Content.RemoveAt(CursorLine);
-                CursorLine--;
+                CursorLine--; CursorCol = oldLen;
             }
         }
-        else if (!char.IsControl(c))
-        {
+        else if (!char.IsControl(c)) {
             Content[CursorLine] = line.Insert(CursorCol, c.ToString());
             CursorCol++;
         }
@@ -132,97 +107,89 @@ public class VimEngine
 
     private void HandleNormalInput(char c)
     {
-        if (PendingTextObject.HasValue)
-        {
-            // Handle text object logic later
+        if (PendingTextObject.HasValue) {
+            HandleTextObject(PendingTextObject.Value.Operator, PendingTextObject.Value.Type, c);
             PendingTextObject = null;
             return;
         }
 
-        if (PendingCommand.HasValue)
-        {
+        if (PendingCommand.HasValue) {
             char pending = PendingCommand.Value;
             PendingCommand = null;
-            
-            if (c == 'i' || c == 'a')
-            {
-                PendingTextObject = (pending, c);
-                return;
-            }
-
+            if (c == 'i' || c == 'a') { PendingTextObject = (pending, c); return; }
             HandlePendingCommand(pending, c);
             return;
         }
 
-        switch (c)
-        {
-            // Navigation
+        switch (c) {
             case 'h': MoveCursor(0, -1); break;
             case 'j': MoveCursor(1, 0); break;
             case 'k': MoveCursor(-1, 0); break;
             case 'l': MoveCursor(0, 1); break;
-            
-            // Insert modes
+            case 'w': MoveToNextWord(); break;
+            case 'b': MoveToPrevWord(); break;
+            case 'e': MoveToEndOfWord(); break;
+            case '0': CursorCol = 0; break;
+            case '$': CursorCol = Math.Max(0, Content[CursorLine].Length - 1); break;
             case 'i': Mode = VimMode.Insert; break;
             case 'I': CursorCol = 0; Mode = VimMode.Insert; break;
             case 'a': MoveCursor(0, 1); Mode = VimMode.Insert; break;
             case 'A': CursorCol = Content[CursorLine].Length; Mode = VimMode.Insert; break;
-            case 'o': 
-                SaveUndoState(); 
-                Content.Insert(CursorLine + 1, ""); 
-                CursorLine++; CursorCol = 0; 
-                Mode = VimMode.Insert; break;
-            case 'O': 
-                SaveUndoState(); 
-                Content.Insert(CursorLine, ""); 
-                CursorCol = 0; 
-                Mode = VimMode.Insert; break;
-
-            // Simple deletions
-            case 'x': 
-                SaveUndoState(); 
-                if (Content[CursorLine].Length > CursorCol)
-                    Content[CursorLine] = Content[CursorLine].Remove(CursorCol, 1);
-                break;
-            
+            case 'o': SaveUndoState(); Content.Insert(CursorLine + 1, ""); CursorLine++; CursorCol = 0; Mode = VimMode.Insert; break;
+            case 'O': SaveUndoState(); Content.Insert(CursorLine, ""); CursorCol = 0; Mode = VimMode.Insert; break;
+            case 'x': SaveUndoState(); if (Content[CursorLine].Length > CursorCol) Content[CursorLine] = Content[CursorLine].Remove(CursorCol, 1); break;
             case 'd': PendingCommand = 'd'; break;
             case 'c': PendingCommand = 'c'; break;
             case 'y': PendingCommand = 'y'; break;
-
-            // Line nav
-            case '0': CursorCol = 0; break;
-            case '$': CursorCol = Math.Max(0, Content[CursorLine].Length - 1); break;
-            
-            // Undo/Redo
             case 'u': Undo(); break;
-            case '\u0012': Redo(); break; // Ctrl+R
-
+            case '\u0012': Redo(); break;
             case ':': Mode = VimMode.Command; break;
+        }
+    }
+
+    private void HandleTextObject(char op, char iOrA, char typeChar)
+    {
+        var type = TextObjectFinder.FromChars(iOrA, typeChar);
+        if (!type.HasValue) return;
+
+        var range = TextObjectFinder.Find(Content, CursorLine, CursorCol, type.Value);
+        if (range == null) return;
+
+        SaveUndoState();
+        ExecuteRangeOperation(op, range);
+    }
+
+    private void ExecuteRangeOperation(char op, TextObjectRange range)
+    {
+        if (range.StartLine == range.EndLine)
+        {
+            string line = Content[range.StartLine];
+            Clipboard = line.Substring(range.StartCol, range.EndCol - range.StartCol);
+            
+            if (op == 'd' || op == 'c')
+            {
+                Content[range.StartLine] = line.Remove(range.StartCol, range.EndCol - range.StartCol);
+                CursorCol = range.StartCol;
+                if (op == 'c') Mode = VimMode.Insert;
+            }
         }
     }
 
     private void HandlePendingCommand(char pending, char motion)
     {
         SaveUndoState();
-        switch (pending)
-        {
+        switch (pending) {
             case 'd':
-                if (motion == 'd')
-                {
-                    Clipboard = Content[CursorLine];
-                    Content.RemoveAt(CursorLine);
+                if (motion == 'd') {
+                    Clipboard = Content[CursorLine]; Content.RemoveAt(CursorLine);
                     if (Content.Count == 0) Content.Add("");
-                    CursorLine = Math.Min(CursorLine, Content.Count - 1);
-                    CursorCol = 0;
+                    CursorLine = Math.Min(CursorLine, Content.Count - 1); CursorCol = 0;
                 }
                 break;
             case 'c':
-                if (motion == 'c')
-                {
-                    Clipboard = Content[CursorLine];
-                    Content[CursorLine] = "";
-                    CursorCol = 0;
-                    Mode = VimMode.Insert;
+                if (motion == 'c') {
+                    Clipboard = Content[CursorLine]; Content[CursorLine] = "";
+                    CursorCol = 0; Mode = VimMode.Insert;
                 }
                 break;
         }
@@ -234,5 +201,36 @@ public class VimEngine
         int lineLen = Content[CursorLine].Length;
         int maxCol = Mode == VimMode.Insert ? lineLen : Math.Max(0, lineLen - 1);
         CursorCol = Math.Clamp(CursorCol + dCol, 0, maxCol);
+    }
+
+    private void MoveToNextWord()
+    {
+        string text = Content[CursorLine];
+        if (CursorCol >= text.Length) return;
+        int next = text.IndexOf(' ', CursorCol);
+        if (next != -1)
+        {
+            while (next < text.Length && text[next] == ' ') next++;
+            CursorCol = Math.Min(next, text.Length - 1);
+        }
+        else CursorCol = Math.Max(0, text.Length - 1);
+    }
+
+    private void MoveToPrevWord()
+    {
+        string text = Content[CursorLine];
+        if (CursorCol == 0) return;
+        int prev = text.LastIndexOf(' ', Math.Max(0, CursorCol - 2));
+        if (prev != -1) CursorCol = prev + 1;
+        else CursorCol = 0;
+    }
+
+    private void MoveToEndOfWord()
+    {
+        string text = Content[CursorLine];
+        if (CursorCol >= text.Length - 1) return;
+        int next = text.IndexOf(' ', CursorCol + 1);
+        if (next != -1) CursorCol = next - 1;
+        else CursorCol = text.Length - 1;
     }
 }
