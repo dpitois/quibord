@@ -187,7 +187,9 @@ impl StatsManager {
         keys.sort_by(|a, b| {
             let a_rate = a.error_count as f64 / a.total_presses as f64;
             let b_rate = b.error_count as f64 / b.total_presses as f64;
-            b_rate.partial_cmp(&a_rate).unwrap()
+            b_rate
+                .partial_cmp(&a_rate)
+                .unwrap_or(std::cmp::Ordering::Equal)
         });
 
         keys.into_iter().take(top_n).collect()

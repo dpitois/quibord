@@ -1,5 +1,12 @@
 use std::time::{Duration, Instant};
 
+/// Tracks typing speed in Words Per Minute (WPM)
+///
+/// WPM is calculated using the standard formula:
+/// WPM = (characters / 5) / (time in minutes)
+///
+/// The tracker uses debouncing to avoid excessive recalculations,
+/// updating at most once every 500ms.
 #[derive(Debug, Clone)]
 pub struct WpmTracker {
     start_time: Option<Instant>,
@@ -10,6 +17,12 @@ pub struct WpmTracker {
 
 #[allow(dead_code)]
 impl WpmTracker {
+    /// Creates a new WPM tracker with no session started
+    ///
+    /// # Example
+    /// ```
+    /// let tracker = WpmTracker::new();
+    /// ```
     pub fn new() -> Self {
         Self {
             start_time: None,

@@ -31,8 +31,7 @@ impl<'a> Widget for TypingArea<'a> {
         let mut x = 0u16;
 
         for (idx, target_char) in self.target.chars().enumerate() {
-            let style = if idx < self.input.len() {
-                let input_char = self.input.chars().nth(idx).unwrap();
+            let style = if let Some(input_char) = self.input.chars().nth(idx) {
                 if input_char == target_char {
                     Style::default().fg(self.theme.success)
                 } else {
@@ -40,7 +39,7 @@ impl<'a> Widget for TypingArea<'a> {
                         .fg(self.theme.error)
                         .add_modifier(Modifier::UNDERLINED)
                 }
-            } else if idx == self.input.len() {
+            } else if idx >= self.input.len() {
                 Style::default()
                     .fg(self.theme.background)
                     .bg(self.theme.warning)
