@@ -1,4 +1,5 @@
 mod app;
+mod audio_manager;
 mod config;
 mod constants;
 mod models;
@@ -14,7 +15,27 @@ use crossterm::{
 };
 use std::io;
 
+#[cfg(unix)]
+fn redirect_stderr() {
+    use std::fs::File;
+    use std::os::unix::io::AsRawFd;
+    if let Ok(null_file) = File::create("quibord.log") {
+        let fd = null_file.as_raw_fd();
+        unsafe {
+            libc::dup2(fd, libc::STDERR_FILENO);
+        }
+    }
+}
+
+#[cfg(not(unix))]
+fn redirect_stderr() {
+    // No-op on non-unix platforms
+}
+
 fn main() -> Result<()> {
+    // Redirect stderr to avoid library logs (like ALSA) from corrupting the TUI
+    redirect_stderr();
+
     // Initialize terminal
     enable_raw_mode()?;
     io::stdout().execute(EnterAlternateScreen)?;

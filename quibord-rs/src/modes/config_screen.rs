@@ -55,6 +55,10 @@ impl ConfigScreen {
                 value: config.general.show_keyboard,
             },
             ConfigOption::Toggle {
+                label: "Enable Sound".to_string(),
+                value: config.general.sound_enabled,
+            },
+            ConfigOption::Toggle {
                 label: "Show AZERTY Overlay".to_string(),
                 value: config.qwerty.show_azerty_overlay,
             },
@@ -229,35 +233,39 @@ impl ConfigScreen {
                 config.general.show_keyboard = !config.general.show_keyboard;
             }
             2 => {
-                config.qwerty.show_azerty_overlay = !config.qwerty.show_azerty_overlay;
+                config.general.sound_enabled = !config.general.sound_enabled;
             }
             3 => {
+                config.qwerty.show_azerty_overlay = !config.qwerty.show_azerty_overlay;
+            }
+            4 => {
                 let step = 5;
                 config.qwerty.target_wpm =
                     config.qwerty.target_wpm.saturating_add(step).clamp(10, 200);
             }
-            4 => {
+            5 => {
                 let step = 5;
                 config.qwerty.min_accuracy =
                     (config.qwerty.min_accuracy as i32 + step).clamp(50, 100) as f32;
             }
-            5 => {
+            6 => {
                 config.vim.show_cheatsheet = !config.vim.show_cheatsheet;
             }
-            6 => {
+            7 => {
                 config.vim.strict_mode = !config.vim.strict_mode;
             }
-            7 => {
+            8 => {
                 if config.general.language == "fr" {
                     config.general.language = "en".to_string();
                 } else {
                     config.general.language = "fr".to_string();
                 }
             }
-            8 => {
+            9 => {
                 config.general.theme = "dracula".to_string();
                 config.general.language = "fr".to_string();
                 config.general.show_keyboard = true;
+                config.general.sound_enabled = true;
                 config.qwerty.target_wpm = 60;
                 config.qwerty.min_accuracy = 95.0;
                 config.qwerty.show_azerty_overlay = true;

@@ -9,6 +9,7 @@ use ratatui::{
 };
 use std::io;
 
+use crate::audio_manager::{AudioManager, SoundType};
 use crate::config::{ConfigManager, ThemeColors};
 use crate::models::{LessonCategory, LessonManager, Session};
 use crate::modes::{
@@ -26,6 +27,7 @@ pub struct App {
     lesson_manager: LessonManager,
     stats_manager: StatsManager,
     config_manager: ConfigManager,
+    audio_manager: AudioManager,
     current_mode: AppMode,
 }
 
@@ -53,6 +55,9 @@ impl App {
 
         let config_manager = ConfigManager::new()?;
 
+        let mut audio_manager = AudioManager::new();
+        audio_manager.set_enabled(config_manager.get_config().general.sound_enabled);
+
         let dashboard = Dashboard::new(&stats_manager, &lesson_manager);
 
         Ok(Self {
@@ -61,6 +66,7 @@ impl App {
             lesson_manager,
             stats_manager,
             config_manager,
+            audio_manager,
             current_mode: AppMode::Dashboard(dashboard),
         })
     }
@@ -957,7 +963,17 @@ impl App {
             AppMode::Qwerty(qwerty_mode) => {
                 match key.code {
                     KeyCode::Char(c) if !qwerty_mode.is_complete() => {
-                        qwerty_mode.handle_input(c);
+                        match qwerty_mode.handle_input(c) {
+                            crate::modes::qwerty_mode::InputResult::Correct => {
+                                self.audio_manager.play(SoundType::Click);
+                            }
+                            crate::modes::qwerty_mode::InputResult::Error => {
+                                self.audio_manager.play(SoundType::Error);
+                            }
+                            crate::modes::qwerty_mode::InputResult::Complete => {
+                                self.audio_manager.play(SoundType::Success);
+                            }
+                        }
                     }
                     KeyCode::Backspace => {
                         qwerty_mode.handle_backspace();
@@ -1017,9 +1033,11 @@ impl App {
             }
             AppMode::Vim(vim_mode) => {
                 match vim_mode.handle_key_event(key) {
-                    VimAction::Continue => {}
+                    VimAction::Continue => {
+                        self.audio_manager.play(SoundType::Click);
+                    }
                     VimAction::ExerciseComplete => {
-                        // Just wait for Enter to be pressed
+                        self.audio_manager.play(SoundType::Success);
                     }
                     VimAction::LessonComplete => {
                         // Record session and go back
@@ -1069,9 +1087,11 @@ impl App {
                 }
 
                 match combined_mode.handle_key_event(key) {
-                    CombinedAction::Continue => {}
+                    CombinedAction::Continue => {
+                        self.audio_manager.play(SoundType::Click);
+                    }
                     CombinedAction::ExerciseComplete => {
-                        // Wait for Enter to move to next exercise
+                        self.audio_manager.play(SoundType::Success);
                     }
                     CombinedAction::LessonComplete => {
                         // Record session
@@ -1112,6 +1132,7 @@ impl App {
             AppMode::Sandbox(sandbox_mode) => {
                 match sandbox_mode.handle_key_event(key) {
                     SandboxAction::Continue => {
+                        self.audio_manager.play(SoundType::Click);
                         // Process macro playback if needed
                         if sandbox_mode.should_process_macro() {
                             let action = sandbox_mode.process_macro_playback();
@@ -1143,6 +1164,7 @@ impl App {
                 let action = config_screen.handle_key_event(key);
                 // Sync manager on every change to allow real-time preview (e.g. themes)
                 self.config_manager = config_screen.config_manager().clone();
+                self.audio_manager.set_enabled(self.config_manager.get_config().general.sound_enabled);
                 
                 if let ConfigAction::BackToMenu = action {
                     let dashboard = Dashboard::new(&self.stats_manager, &self.lesson_manager);

@@ -53,6 +53,13 @@ pub struct KeyError {
     pub timestamp: Instant,
 }
 
+#[derive(Debug, PartialEq)]
+pub enum InputResult {
+    Correct,
+    Error,
+    Complete,
+}
+
 #[allow(dead_code)]
 impl QwertyMode {
     /// Creates a new QWERTY mode for the given lesson
@@ -92,26 +99,39 @@ impl QwertyMode {
     ///
     /// # Arguments
     /// * `c` - The character typed by the user
-    pub fn handle_input(&mut self, c: char) {
+    pub fn handle_input(&mut self, c: char) -> InputResult {
         if self.start_time.is_none() {
             self.start();
         }
 
-        let exercise = self.current_exercise();
-        let position = self.user_input.len();
+        let (expected_char, total_len) = {
+            let exercise = self.current_exercise();
+            (
+                exercise.content.chars().nth(self.user_input.len()),
+                exercise.content.len(),
+            )
+        };
 
-        if let Some(expected) = exercise.content.chars().nth(position) {
+        if let Some(expected) = expected_char {
             if c == expected {
                 self.user_input.push(c);
-                self.check_completion();
+                if self.user_input.len() == total_len {
+                    self.is_complete = true;
+                    InputResult::Complete
+                } else {
+                    InputResult::Correct
+                }
             } else {
                 self.errors.push(KeyError {
-                    position,
+                    position: self.user_input.len(),
                     expected,
                     pressed: c,
                     timestamp: Instant::now(),
                 });
+                InputResult::Error
             }
+        } else {
+            InputResult::Correct // Should not happen if is_complete is checked
         }
     }
 
@@ -120,14 +140,6 @@ impl QwertyMode {
     /// Removes the last character from user input.
     pub fn handle_backspace(&mut self) {
         self.user_input.pop();
-    }
-
-    /// Checks if the current exercise is complete
-    fn check_completion(&mut self) {
-        let exercise = self.current_exercise();
-        if self.user_input.len() >= exercise.content.len() {
-            self.is_complete = true;
-        }
     }
 
     /// Moves to the next exercise in the lesson
