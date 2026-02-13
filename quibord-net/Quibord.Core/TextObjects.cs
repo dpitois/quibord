@@ -140,7 +140,11 @@ public static class TextObjectFinder
             }
         }
 
-        var match = pairs.FirstOrDefault(p => col > p.Start && col <= p.End);
+        var match = pairs
+            .Where(p => col > p.Start && col <= p.End)
+            .OrderBy(p => p.End - p.Start)
+            .FirstOrDefault();
+
         if (match == default && sameDelim) return null; 
         if (match == default && !pairs.Any(p => col > p.Start && col <= p.End)) return null;
 

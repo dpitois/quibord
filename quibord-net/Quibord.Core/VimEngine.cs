@@ -111,7 +111,6 @@ public class VimEngine
     private void HandleInsertInput(char c)
     {
         if (c == '\u001b') { Mode = VimMode.Normal; CursorCol = Math.Max(0, CursorCol - 1); return; }
-        SaveUndoState();
         string line = Content[CursorLine];
         if (c == '\r' || c == '\n') {
             Content[CursorLine] = line[..CursorCol];
@@ -153,7 +152,7 @@ public class VimEngine
 
         if (PendingCommand.HasValue) {
             char pending = PendingCommand.Value; PendingCommand = null;
-            if (c == 'i' || c == 'a') { PendingTextObject = (pending, c); return; }
+            if ("dcyv".Contains(pending) && (c == 'i' || c == 'a')) { PendingTextObject = (pending, c); return; }
             HandlePendingCommand(pending, c); return;
         }
 
@@ -167,10 +166,10 @@ public class VimEngine
             case 'e': MoveToEndOfWord(); break;
             case '0': CursorCol = 0; break;
             case '$': CursorCol = Math.Max(0, Content[CursorLine].Length - 1); break;
-            case 'i': Mode = VimMode.Insert; break;
-            case 'I': CursorCol = 0; Mode = VimMode.Insert; break;
-            case 'a': MoveCursor(0, 1); Mode = VimMode.Insert; break;
-            case 'A': CursorCol = Content[CursorLine].Length; Mode = VimMode.Insert; break;
+            case 'i': SaveUndoState(); Mode = VimMode.Insert; break;
+            case 'I': SaveUndoState(); CursorCol = 0; Mode = VimMode.Insert; break;
+            case 'a': SaveUndoState(); MoveCursor(0, 1); Mode = VimMode.Insert; break;
+            case 'A': SaveUndoState(); CursorCol = Content[CursorLine].Length; Mode = VimMode.Insert; break;
             case 'o': SaveUndoState(); Content.Insert(CursorLine + 1, ""); CursorLine++; CursorCol = 0; Mode = VimMode.Insert; break;
             case 'O': SaveUndoState(); Content.Insert(CursorLine, ""); CursorCol = 0; Mode = VimMode.Insert; break;
             case 'x': SaveUndoState(); if (Content[CursorLine].Length > CursorCol) Content[CursorLine] = Content[CursorLine].Remove(CursorCol, 1); break;
