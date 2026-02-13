@@ -30,12 +30,22 @@ class Program
     {
         bool isCheckMode = args.Contains("--check");
         
-        string rootPath = FindRootPath();
-        string dataPath = Path.Combine(rootPath, "quibord-net", "data");
+        // 1. Try local path (for production/releases)
+        string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+        string dataPath = Path.Combine(baseDir, "data");
+        string lessonsPath = Path.Combine(dataPath, "lessons");
+
+        // 2. If not found, try dev path
+        if (!Directory.Exists(lessonsPath))
+        {
+            string rootPath = FindRootPath();
+            dataPath = Path.Combine(rootPath, "quibord-net", "data");
+            lessonsPath = Path.Combine(rootPath, "quibord-rs", "data", "lessons");
+        }
+
         var configManager = new ConfigManager(dataPath);
         var statsManager = new StatsManager(dataPath);
         var lessonManager = new LessonManager();
-        string lessonsPath = Path.Combine(rootPath, "quibord-rs", "data", "lessons");
         
         if (Directory.Exists(lessonsPath))
             lessonManager.LoadFromDirectory(lessonsPath);

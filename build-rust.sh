@@ -1,6 +1,6 @@
 #!/bin/bash
-# build-release.sh
-# Multi-platform build script for AZERTY → QWERTY + Vim Trainer
+# build-rust.sh
+# Multi-platform build script for Quibord Rust (linux and windows)
 
 set -e
 
@@ -11,36 +11,30 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
-# Get version from Cargo.toml
-VERSION=$(grep '^version' Cargo.toml | head -1 | cut -d'"' -f2)
+ROOT_DIR=$(pwd)
+PROJECT_DIR="quibord-rs"
 APP_NAME="quibord-rs"
-
-echo -e "${BLUE}═══════════════════════════════════════════════════════════${NC}"
-echo -e "${BLUE}  Building ${APP_NAME} v${VERSION}${NC}"
-echo -e "${BLUE}═══════════════════════════════════════════════════════════${NC}"
-echo ""
+RELEASE_BASE="$ROOT_DIR/releases/rust"
 
 # Clean and create releases directory
 echo -e "${YELLOW}Cleaning releases directory...${NC}"
-rm -rf releases
-mkdir -p releases
+rm -rf "$RELEASE_BASE"
+mkdir -p "$RELEASE_BASE"
 
-# Define targets
-# Note: To build for all targets, you need to install the targets first:
-# rustup target add x86_64-unknown-linux-gnu
-# rustup target add x86_64-apple-darwin
-# rustup target add aarch64-apple-darwin
-# rustup target add x86_64-pc-windows-gnu
+cd "$PROJECT_DIR"
+
+# Get version from Cargo.toml
+VERSION=$(grep '^version' Cargo.toml | head -1 | cut -d'"' -f2)
+
+echo -e "${BLUE}═══════════════════════════════════════════════════════════${NC}"
+echo -e "${BLUE}  Building ${APP_NAME} v${VERSION} (Rust)${NC}"
+echo -e "${BLUE}═══════════════════════════════════════════════════════════${NC}"
+echo ""
 
 TARGETS=(
     "x86_64-unknown-linux-gnu"
     "x86_64-pc-windows-gnu"
 )
-
-# Optional: Add other targets if cross-compilation tools are available
-# "x86_64-apple-darwin"
-# "aarch64-apple-darwin"
-# "x86_64-pc-windows-gnu"
 
 echo -e "${YELLOW}Targets to build:${NC}"
 for target in "${TARGETS[@]}"; do
@@ -67,38 +61,36 @@ for target in "${TARGETS[@]}"; do
     if cargo build --release --target "$target"; then
         echo -e "${GREEN}✓ Build successful for $target${NC}"
         
-        # Create target directory
-        mkdir -p "releases/$target"
+        # Create target directory in releases
+        REL_DIR="$RELEASE_BASE/$target"
+        mkdir -p "$REL_DIR"
         
         # Copy binary
         if [[ "$target" == *"windows"* ]]; then
-            cp "target/$target/release/${APP_NAME}.exe" "releases/$target/"
+            cp "target/$target/release/${APP_NAME}.exe" "$REL_DIR/"
             BINARY_NAME="${APP_NAME}.exe"
         else
-            cp "target/$target/release/${APP_NAME}" "releases/$target/"
+            cp "target/$target/release/${APP_NAME}" "$REL_DIR/"
             BINARY_NAME="${APP_NAME}"
         fi
         
         # Copy documentation
-        cp ../README.md "releases/$target/" 2>/dev/null || true
-        cp ../LICENSE "releases/$target/" 2>/dev/null || true
-        cp ../docs/USER_GUIDE.md "releases/$target/" 2>/dev/null || true
-        cp ../docs/CHANGELOG.md "releases/$target/" 2>/dev/null || true
+        cp "$ROOT_DIR/README.md" "$REL_DIR/" 2>/dev/null || true
+        cp "$ROOT_DIR/LICENSE" "$REL_DIR/" 2>/dev/null || true
+        cp "$ROOT_DIR/docs/USER_GUIDE.md" "$REL_DIR/" 2>/dev/null || true
         
         # Copy lessons data
-        cp -r data "releases/$target/"
+        cp -r data "$REL_DIR/"
         echo -e "${GREEN}✓ Copied lessons data${NC}"
         
         # Create archive
-        cd releases
+        cd "$RELEASE_BASE"
         if [[ "$target" == *"windows"* ]]; then
-            # Try to use zip for Windows, fallback to tar.gz if not available
             if command -v zip &> /dev/null; then
                 ARCHIVE_NAME="${APP_NAME}-${VERSION}-${target}.zip"
                 zip -r "$ARCHIVE_NAME" "$target" -x "*.DS_Store"
                 echo -e "${GREEN}✓ Created $ARCHIVE_NAME${NC}"
             else
-                echo -e "${YELLOW}Warning: 'zip' command not found, using tar.gz for Windows${NC}"
                 ARCHIVE_NAME="${APP_NAME}-${VERSION}-${target}.tar.gz"
                 tar -czf "$ARCHIVE_NAME" "$target"
                 echo -e "${GREEN}✓ Created $ARCHIVE_NAME${NC}"
@@ -108,31 +100,12 @@ for target in "${TARGETS[@]}"; do
             tar -czf "$ARCHIVE_NAME" "$target"
             echo -e "${GREEN}✓ Created $ARCHIVE_NAME${NC}"
         fi
-        cd ..
-        
-        # Show binary size
-        if [[ "$target" == *"windows"* ]]; then
-            ls -lh "releases/$target/${BINARY_NAME}" | awk '{print $5, $9}'
-        else
-            ls -lh "releases/$target/${BINARY_NAME}" | awk '{print $5, $9}'
-        fi
+        cd "$ROOT_DIR/$PROJECT_DIR"
     else
         echo -e "${RED}✗ Build failed for $target${NC}"
     fi
-    
-    echo ""
 done
 
 echo -e "${BLUE}═══════════════════════════════════════════════════════════${NC}"
-echo -e "${GREEN}Build complete!${NC}"
+echo -e "${GREEN}Rust Build complete! Artifacts in releases/rust/${NC}"
 echo -e "${BLUE}═══════════════════════════════════════════════════════════${NC}"
-echo ""
-echo -e "${YELLOW}Release artifacts in releases/:${NC}"
-ls -lh releases/*.tar.gz releases/*.zip 2>/dev/null || echo "  No archives created"
-echo ""
-echo -e "${YELLOW}To install locally:${NC}"
-echo "  cargo install --path ."
-echo ""
-echo -e "${YELLOW}To run:${NC}"
-echo "  ./target/release/${APP_NAME}"
-echo ""
