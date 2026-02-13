@@ -49,7 +49,7 @@ impl Session {
         // Extract level from lesson_id like "vim_level_11" or "qwerty_level_1"
         self.lesson_id
             .split('_')
-            .last()
+            .next_back()
             .and_then(|s| s.parse().ok())
             .unwrap_or(0)
     }

@@ -2,7 +2,8 @@ use crossterm::event::{self, Event};
 use ratatui::{
     backend::CrosstermBackend,
     layout::{Constraint, Direction, Layout},
-    style::Style,
+    style::{Modifier, Style, Stylize},
+    text::{Line, Span},
     widgets::{Block, Borders, Paragraph},
     Terminal,
 };
@@ -151,22 +152,21 @@ impl App {
         let main_layout = Layout::default()
             .direction(Direction::Vertical)
             .constraints([
-                Constraint::Length(3),  // Header avec stats
-                Constraint::Min(5),     // Texte à taper
-                Constraint::Length(12), // Clavier
-                Constraint::Length(3),  // Footer
+                Constraint::Length(3),  // Header
+                Constraint::Min(3),     // Target Text
+                Constraint::Min(3),     // Your Input
+                Constraint::Length(1),  // Progress Bar
+                Constraint::Length(10), // Keyboard
+                Constraint::Length(3),  // Stats Footer
+                Constraint::Length(3),  // Help Footer
             ])
             .split(frame.size());
 
-        // Header avec stats
-        let wpm = qwerty_mode.calculate_wpm();
-        let accuracy = qwerty_mode.calculate_accuracy();
+        // Header
         let (current, total) = qwerty_mode.get_progress();
         let header_text = format!(
-            "{} | WPM: {:.1} | Accuracy: {:.1}% | Progress: {}/{}",
+            "{} | Exercise {}/{}",
             qwerty_mode.get_lesson_title(),
-            wpm,
-            accuracy,
             current,
             total
         );
@@ -178,17 +178,59 @@ impl App {
         );
         frame.render_widget(header, main_layout[0]);
 
-        // Zone de texte
         let exercise = qwerty_mode.current_exercise();
-        let text_block = Block::default()
-            .title("Type this text")
-            .borders(Borders::ALL)
-            .style(Style::default().fg(theme.foreground));
-        let text_area = text_block.inner(main_layout[1]);
-        frame.render_widget(text_block, main_layout[1]);
+        let user_input = qwerty_mode.get_user_input();
 
-        let typing_area = TypingArea::new(&exercise.content, qwerty_mode.get_user_input(), theme);
-        frame.render_widget(typing_area, text_area);
+        // Target Text Block
+        let target_block = Block::default()
+            .title(" Target Text ")
+            .borders(Borders::ALL)
+            .style(Style::default().fg(theme.secondary));
+        let target_area = target_block.inner(main_layout[1]);
+        frame.render_widget(target_block, main_layout[1]);
+
+        // Rendering target text with current character highlight
+        let mut target_spans = Vec::new();
+        for (i, c) in exercise.content.chars().enumerate() {
+            if i == user_input.len() {
+                target_spans.push(Span::styled(
+                    c.to_string(),
+                    Style::default().bg(theme.warning).fg(theme.background).add_modifier(Modifier::BOLD),
+                ));
+            } else if i < user_input.len() {
+                target_spans.push(Span::styled(c.to_string(), Style::default().fg(theme.foreground)));
+            } else {
+                target_spans.push(Span::styled(c.to_string(), Style::default().fg(theme.secondary)));
+            }
+        }
+        let target_paragraph = Paragraph::new(Line::from(target_spans)).wrap(ratatui::widgets::Wrap { trim: false });
+        frame.render_widget(target_paragraph, target_area);
+
+        // Your Input Block
+        let input_block = Block::default()
+            .title(" Your Input ")
+            .borders(Borders::ALL)
+            .border_style(Style::default().fg(theme.accent));
+        let input_area = input_block.inner(main_layout[2]);
+        frame.render_widget(input_block, main_layout[2]);
+
+        let typing_area = TypingArea::new(&exercise.content, user_input, theme);
+        frame.render_widget(typing_area, input_area);
+
+        // Progress Bar
+        let progress = (user_input.len() as f32 / exercise.content.len() as f32).min(1.0);
+        let width = main_layout[3].width.saturating_sub(10);
+        let filled = (progress * width as f32) as usize;
+        let bar_text = format!(
+            "Progress: [{}{}] {:.0}%",
+            "█".repeat(filled),
+            "░".repeat(width as usize - filled),
+            progress * 100.0
+        );
+        let progress_paragraph = Paragraph::new(bar_text)
+            .alignment(ratatui::layout::Alignment::Center)
+            .style(Style::default().fg(theme.success));
+        frame.render_widget(progress_paragraph, main_layout[3]);
 
         // Clavier
         let next_key = qwerty_mode.get_next_key();
@@ -199,27 +241,40 @@ impl App {
             .with_errors(error_chars)
             .theme_colors(theme);
 
-        let keyboard_block = Block::default()
-            .title("Keyboard")
-            .borders(Borders::ALL)
-            .style(Style::default().fg(theme.foreground));
-        let keyboard_area = keyboard_block.inner(main_layout[2]);
-        frame.render_widget(keyboard_block, main_layout[2]);
-        frame.render_widget(keyboard, keyboard_area);
+        // Clavier sans bordure ratatui (le widget a ses propres bordures ASCII)
+        frame.render_widget(keyboard, main_layout[4]);
 
-        // Footer
+        // Stats Footer
+        let wpm = qwerty_mode.calculate_wpm();
+        let accuracy = qwerty_mode.calculate_accuracy();
+        let stats_text = vec![Line::from(vec![
+            Span::styled("WPM: ", Style::default().fg(theme.secondary)),
+            Span::styled(format!("{:.1}", wpm), Style::default().fg(theme.highlight).bold()),
+            Span::raw(" | "),
+            Span::styled("Accuracy: ", Style::default().fg(theme.secondary)),
+            Span::styled(format!("{:.1}%", accuracy), Style::default().fg(theme.highlight).bold()),
+            Span::raw(" | "),
+            Span::styled("Streak: ", Style::default().fg(theme.secondary)),
+            Span::styled(format!("{}", 0), Style::default().fg(theme.warning).bold()), // Streak not in QwertyMode yet
+        ])];
+        let stats_para = Paragraph::new(stats_text)
+            .alignment(ratatui::layout::Alignment::Center)
+            .block(Block::default().borders(Borders::ALL).title(" Statistics "));
+        frame.render_widget(stats_para, main_layout[5]);
+
+        // Help Footer
         let footer_text = if qwerty_mode.is_complete() {
-            "Exercise complete! Press Enter for next, R to retry, Esc to menu"
+            "Exercise complete! [Enter]: Next | [R]: Retry | [Esc]: Menu"
         } else {
-            "Type the text above | Esc: Menu | Backspace: Delete"
+            "Type the text above | [Esc]: Menu | [Backspace]: Delete | [Tab]: Toggle AZERTY"
         };
 
-        let footer = Paragraph::new(footer_text).block(
+        let footer = Paragraph::new(footer_text).alignment(ratatui::layout::Alignment::Center).block(
             Block::default()
                 .borders(Borders::ALL)
                 .style(Style::default().fg(theme.foreground)),
         );
-        frame.render_widget(footer, main_layout[3]);
+        frame.render_widget(footer, main_layout[6]);
     }
 
     fn render_vim_mode(frame: &mut ratatui::Frame, vim_mode: &VimLessonMode, theme: &ThemeColors) {
