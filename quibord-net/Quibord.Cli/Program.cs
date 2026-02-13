@@ -12,6 +12,7 @@ enum AppState
     Dashboard,
     LessonSelection,
     Qwerty,
+    Config,
     Help,
     About,
     Quit
@@ -25,22 +26,27 @@ class Program
     static void Main(string[] args)
     {
         bool isCheckMode = args.Contains("--check");
-        var theme = Themes.Dracula;
-        var lessonManager = new LessonManager();
-        string lessonsPath = FindLessonsPath();
         
-        if (!string.IsNullOrEmpty(lessonsPath))
+        string rootPath = FindRootPath();
+        var configManager = new ConfigManager(Path.Combine(rootPath, "quibord-net", "data"));
+        var lessonManager = new LessonManager();
+        string lessonsPath = Path.Combine(rootPath, "quibord-rs", "data", "lessons");
+        
+        if (Directory.Exists(lessonsPath))
             lessonManager.LoadFromDirectory(lessonsPath);
 
         var selectedCard = SelectedCard.Qwerty;
         var state = AppState.Dashboard;
         var currentLessons = new List<Lesson>();
         var selectedLessonIndex = 0;
+        var selectedConfigOption = 0;
+        var configEditMode = false;
+        var showQuitConfirmation = false;
         QwertyEngine? qwertyEngine = null;
 
         if (isCheckMode)
         {
-            AnsiConsole.Write(DashboardScreen.Create(theme, selectedCard));
+            AnsiConsole.Write(DashboardScreen.Create(Themes.GetTheme(configManager.Config.Theme), selectedCard));
             return;
         }
 
@@ -51,11 +57,12 @@ class Program
         {
             while (state != AppState.Quit)
             {
-                Render(state, theme, selectedCard, currentLessons, selectedLessonIndex, qwertyEngine);
+                var theme = Themes.GetTheme(configManager.Config.Theme);
+                Render(state, theme, configManager.Config, selectedCard, currentLessons, selectedLessonIndex, selectedConfigOption, configEditMode, showQuitConfirmation, qwertyEngine);
 
                 var key = Console.ReadKey(true);
-                (state, selectedCard, selectedLessonIndex, currentLessons, qwertyEngine) = 
-                    HandleInput(key, state, selectedCard, selectedLessonIndex, currentLessons, qwertyEngine, lessonManager);
+                (state, selectedCard, selectedLessonIndex, currentLessons, qwertyEngine, selectedConfigOption, configEditMode, showQuitConfirmation) = 
+                    HandleInput(key, state, selectedCard, selectedLessonIndex, currentLessons, qwertyEngine, selectedConfigOption, configEditMode, showQuitConfirmation, lessonManager, configManager);
             }
         }
         finally
@@ -66,177 +73,170 @@ class Program
         }
     }
 
-    static void Render(AppState state, ThemeColors theme, SelectedCard selectedCard, List<Lesson> lessons, int lessonIndex, QwertyEngine? qwertyEngine)
+    static void Render(AppState state, ThemeColors theme, AppConfig config, SelectedCard selectedCard, List<Lesson> lessons, int lessonIndex, int configOption, bool editMode, bool showQuitConfirmation, QwertyEngine? qwertyEngine)
     {
         AnsiConsole.Clear();
 
-        switch (state)
+        IRenderable mainContent = state switch
         {
-            case AppState.Dashboard:
-                AnsiConsole.Write(DashboardScreen.Create(theme, selectedCard));
-                break;
-            case AppState.LessonSelection:
-                AnsiConsole.Write(LessonSelectionScreen.Create(theme, lessons, lessonIndex));
-                break;
-            case AppState.Qwerty:
-                if (qwertyEngine != null)
-                    AnsiConsole.Write(QwertyScreen.Create(theme, qwertyEngine));
-                break;
-            case AppState.Help:
-                AnsiConsole.Write(new Align(HelpScreen.Create(theme), HorizontalAlignment.Center, VerticalAlignment.Middle));
-                break;
-            case AppState.About:
-                AnsiConsole.Write(new Align(AboutScreen.Create(theme), HorizontalAlignment.Center, VerticalAlignment.Middle));
-                break;
+            AppState.Dashboard => DashboardScreen.Create(theme, selectedCard),
+            AppState.LessonSelection => LessonSelectionScreen.Create(theme, lessons, lessonIndex),
+            AppState.Qwerty => qwertyEngine != null ? QwertyScreen.Create(theme, qwertyEngine) : new Text("Error: No engine"),
+            AppState.Config => ConfigScreen.Create(theme, config, configOption, editMode),
+            AppState.Help => new Align(HelpScreen.Create(theme), HorizontalAlignment.Center, VerticalAlignment.Middle),
+            AppState.About => new Align(AboutScreen.Create(theme), HorizontalAlignment.Center, VerticalAlignment.Middle),
+            _ => new Text("Exiting...")
+        };
+
+        if (showQuitConfirmation)
+        {
+            // Simulate overlay by wrapping in a Grid or just rendering centered
+            var modal = new Align(
+                ConfirmationScreen.Create(theme, "Quit Application", "Are you sure you want to quit?\nAny unsaved progress will be lost."),
+                HorizontalAlignment.Center, VerticalAlignment.Middle
+            );
+            
+            // We render the main content, but the modal will be centered. 
+            // In a real TUI, we'd use layers, here we just show the modal for simplicity
+            // since we clear every time. If we wanted the background, we'd need more complex logic.
+            AnsiConsole.Write(modal);
+        }
+        else
+        {
+            AnsiConsole.Write(mainContent);
         }
     }
 
-    static (AppState NewState, SelectedCard NewSelectedCard, int NewLessonIndex, List<Lesson> NewLessons, QwertyEngine? NewQwertyEngine) 
-        HandleInput(ConsoleKeyInfo key, AppState currentState, SelectedCard selectedCard, int lessonIndex, List<Lesson> lessons, QwertyEngine? qwertyEngine, LessonManager lessonManager)
+    static (AppState NewState, SelectedCard NewSelectedCard, int NewLessonIndex, List<Lesson> NewLessons, QwertyEngine? NewQwertyEngine, int NewConfigOption, bool NewEditMode, bool NewShowQuit) 
+        HandleInput(ConsoleKeyInfo key, AppState currentState, SelectedCard selectedCard, int lessonIndex, List<Lesson> lessons, QwertyEngine? qwertyEngine, int configOption, bool editMode, bool showQuit, LessonManager lessonManager, ConfigManager configManager)
     {
-        char c = key.KeyChar;
+        char c = char.ToLower(key.KeyChar);
         var newState = currentState;
         var newSelectedCard = selectedCard;
         var newLessonIndex = lessonIndex;
         var newLessons = lessons;
         var newQwertyEngine = qwertyEngine;
+        var newConfigOption = configOption;
+        var newEditMode = editMode;
+        var newShowQuit = showQuit;
+
+        if (newShowQuit)
+        {
+            if (c == 'y' || key.Key == ConsoleKey.Enter) newState = AppState.Quit;
+            else if (c == 'n' || key.Key == ConsoleKey.Escape) newShowQuit = false;
+            return (newState, newSelectedCard, newLessonIndex, newLessons, newQwertyEngine, newConfigOption, newEditMode, newShowQuit);
+        }
 
         if (currentState == AppState.Dashboard)
         {
             switch (key.Key)
             {
-                case ConsoleKey.Q: newState = AppState.Quit; break;
+                case ConsoleKey.Q: newShowQuit = true; break;
                 case ConsoleKey.A: newState = AppState.About; break;
+                case ConsoleKey.C: newState = AppState.Config; break;
                 case ConsoleKey.Oem2 when key.Modifiers.HasFlag(ConsoleModifiers.Shift): newState = AppState.Help; break;
                 case ConsoleKey.Enter:
-                    if (selectedCard == SelectedCard.Sandbox)
-                    {
-                        // Launch sandbox directly when implemented
-                    }
-                    else
-                    {
+                    if (selectedCard == SelectedCard.Sandbox) { /* launch */ }
+                    else {
                         newState = AppState.LessonSelection;
                         newLessons = selectedCard switch {
                             SelectedCard.Qwerty => lessonManager.GetQwertyLessons(),
                             SelectedCard.Vim => lessonManager.GetVimLessons(),
-                            SelectedCard.Combined => lessonManager.GetAllLessons().Where(l => l.Category == LessonCategory.Combined).ToList(),
-                            _ => new List<Lesson>()
+                            _ => lessonManager.GetAllLessons().Where(l => l.Category == LessonCategory.Combined).ToList()
                         };
                         newLessonIndex = 0;
                     }
                     break;
-                
-                case ConsoleKey.LeftArrow:
-                case ConsoleKey.H:
-                    newSelectedCard = selectedCard switch {
-                        SelectedCard.Vim => SelectedCard.Qwerty,
-                        SelectedCard.Sandbox => SelectedCard.Combined,
-                        _ => selectedCard
-                    };
+                case ConsoleKey.LeftArrow: case ConsoleKey.H:
+                    newSelectedCard = selectedCard switch { SelectedCard.Vim => SelectedCard.Qwerty, SelectedCard.Sandbox => SelectedCard.Combined, _ => selectedCard };
                     break;
-                case ConsoleKey.RightArrow:
-                case ConsoleKey.L:
-                    newSelectedCard = selectedCard switch {
-                        SelectedCard.Qwerty => SelectedCard.Vim,
-                        SelectedCard.Combined => SelectedCard.Sandbox,
-                        _ => selectedCard
-                    };
+                case ConsoleKey.RightArrow: case ConsoleKey.L:
+                    newSelectedCard = selectedCard switch { SelectedCard.Qwerty => SelectedCard.Vim, SelectedCard.Combined => SelectedCard.Sandbox, _ => selectedCard };
                     break;
-                case ConsoleKey.UpArrow:
-                case ConsoleKey.K:
-                    newSelectedCard = selectedCard switch {
-                        SelectedCard.Combined => SelectedCard.Qwerty,
-                        SelectedCard.Sandbox => SelectedCard.Vim,
-                        _ => selectedCard
-                    };
+                case ConsoleKey.UpArrow: case ConsoleKey.K:
+                    newSelectedCard = selectedCard switch { SelectedCard.Combined => SelectedCard.Qwerty, SelectedCard.Sandbox => SelectedCard.Vim, _ => selectedCard };
                     break;
-                case ConsoleKey.DownArrow:
-                case ConsoleKey.J:
-                    newSelectedCard = selectedCard switch {
-                        SelectedCard.Qwerty => SelectedCard.Combined,
-                        SelectedCard.Vim => SelectedCard.Sandbox,
-                        _ => selectedCard
-                    };
+                case ConsoleKey.DownArrow: case ConsoleKey.J:
+                    newSelectedCard = selectedCard switch { SelectedCard.Qwerty => SelectedCard.Combined, SelectedCard.Vim => SelectedCard.Sandbox, _ => selectedCard };
                     break;
-                case ConsoleKey.D1: newSelectedCard = SelectedCard.Qwerty; break;
-                case ConsoleKey.D2: newSelectedCard = SelectedCard.Vim; break;
-                case ConsoleKey.D3: newSelectedCard = SelectedCard.Combined; break;
-                case ConsoleKey.D4: newSelectedCard = SelectedCard.Sandbox; break;
             }
             if (c == 'a') newState = AppState.About;
             if (c == '?') newState = AppState.Help;
-            if (c == 'q') newState = AppState.Quit;
+            if (c == 'c') newState = AppState.Config;
+            if (c == 'q') newShowQuit = true;
         }
         else if (currentState == AppState.LessonSelection)
         {
             switch (key.Key)
             {
                 case ConsoleKey.Escape: newState = AppState.Dashboard; break;
-                case ConsoleKey.UpArrow:
-                case ConsoleKey.K:
-                    newLessonIndex = Math.Max(0, lessonIndex - 1);
-                    break;
-                case ConsoleKey.DownArrow:
-                case ConsoleKey.J:
-                    newLessonIndex = Math.Min(lessons.Count - 1, lessonIndex + 1);
-                    break;
+                case ConsoleKey.UpArrow: case ConsoleKey.K: newLessonIndex = Math.Max(0, lessonIndex - 1); break;
+                case ConsoleKey.DownArrow: case ConsoleKey.J: newLessonIndex = Math.Min(lessons.Count - 1, lessonIndex + 1); break;
                 case ConsoleKey.Enter:
-                    if (lessons.Count > lessonIndex)
-                    {
-                        newState = AppState.Qwerty; // Assume Qwerty for now
+                    if (lessons.Count > lessonIndex) {
+                        newState = AppState.Qwerty;
                         newQwertyEngine = new QwertyEngine(lessons[lessonIndex]);
                     }
                     break;
             }
         }
+        else if (currentState == AppState.Config)
+        {
+            if (key.Key == ConsoleKey.Escape) { if (newEditMode) newEditMode = false; else newState = AppState.Dashboard; }
+            else if ((key.Key == ConsoleKey.UpArrow || key.Key == ConsoleKey.K) && !newEditMode) newConfigOption = Math.Max(0, configOption - 1);
+            else if ((key.Key == ConsoleKey.DownArrow || key.Key == ConsoleKey.J) && !newEditMode) newConfigOption = Math.Min(9, configOption + 1);
+            else if (key.Key == ConsoleKey.Enter) { if (newConfigOption == 9) { configManager.ResetToDefaults(); newEditMode = false; } else newEditMode = !newEditMode; }
+            else if (newEditMode && (key.Key is ConsoleKey.LeftArrow or ConsoleKey.RightArrow or ConsoleKey.H or ConsoleKey.L)) HandleConfigChange(configOption, key.Key is ConsoleKey.RightArrow or ConsoleKey.L, configManager);
+        }
         else if (currentState == AppState.Qwerty && newQwertyEngine != null)
         {
-            if (key.Key == ConsoleKey.Escape)
-            {
-                newState = AppState.LessonSelection;
+            if (key.Key == ConsoleKey.Escape) newState = AppState.LessonSelection;
+            else if (key.Key == ConsoleKey.Backspace) newQwertyEngine.HandleBackspace();
+            else if (key.Key == ConsoleKey.Enter && newQwertyEngine.IsComplete) {
+                if (!newQwertyEngine.NextExercise()) newState = AppState.LessonSelection;
             }
-            else if (key.Key == ConsoleKey.Backspace)
-            {
-                newQwertyEngine.HandleBackspace();
-            }
-            else if (key.Key == ConsoleKey.Enter && newQwertyEngine.IsComplete)
-            {
-                if (!newQwertyEngine.NextExercise())
-                {
-                    newState = AppState.LessonSelection;
-                }
-            }
-            else if (key.Key == ConsoleKey.R && newQwertyEngine.IsComplete)
-            {
-                newQwertyEngine.ResetCurrentExercise();
-            }
-            else if (!char.IsControl(c))
-            {
-                newQwertyEngine.HandleInput(c);
-            }
+            else if (key.Key == ConsoleKey.R && newQwertyEngine.IsComplete) newQwertyEngine.ResetCurrentExercise();
+            else if (!char.IsControl(c)) newQwertyEngine.HandleInput(c);
         }
-        else // Help or About
+        else
         {
-            if (key.Key == ConsoleKey.Escape || c == 'a' || c == '?')
-                newState = AppState.Dashboard;
+            if (key.Key == ConsoleKey.Escape || c == 'a' || c == '?' || c == 'c') newState = AppState.Dashboard;
         }
 
-        return (newState, newSelectedCard, newLessonIndex, newLessons, newQwertyEngine);
+        return (newState, newSelectedCard, newLessonIndex, newLessons, newQwertyEngine, newConfigOption, newEditMode, newShowQuit);
     }
 
-    static string FindLessonsPath()
+    private static void HandleConfigChange(int option, bool next, ConfigManager configManager)
+    {
+        var config = configManager.Config;
+        switch (option)
+        {
+            case 0: 
+                var themes = Themes.All;
+                int currentIdx = themes.FindIndex(t => t.Name == config.Theme);
+                int newIdx = next ? (currentIdx + 1) % themes.Count : (currentIdx - 1 + themes.Count) % themes.Count;
+                config.Theme = themes[newIdx].Name;
+                break;
+            case 1: config.ShowKeyboard = !config.ShowKeyboard; break;
+            case 2: config.SoundEnabled = !config.SoundEnabled; break;
+            case 3: config.ShowAzertyOverlay = !config.ShowAzertyOverlay; break;
+            case 4: config.TargetWpm = (uint)Math.Clamp((int)config.TargetWpm + (next ? 5 : -5), 10, 200); break;
+            case 5: config.MinAccuracy = Math.Clamp(config.MinAccuracy + (next ? 5 : -5), 50, 100); break;
+            case 6: config.ShowCheatsheet = !config.ShowCheatsheet; break;
+            case 7: config.StrictMode = !config.StrictMode; break;
+            case 8: config.Language = config.Language == "fr" ? "en" : "fr"; break;
+        }
+        configManager.Save();
+    }
+
+    static string FindRootPath()
     {
         var currentDir = new DirectoryInfo(Directory.GetCurrentDirectory());
         while (currentDir != null)
         {
-            var potentialPath = Path.Combine(currentDir.FullName, "quibord-rs", "data", "lessons");
-            if (Directory.Exists(potentialPath)) return potentialPath;
-            
-            potentialPath = Path.Combine(currentDir.FullName, "data", "lessons");
-            if (Directory.Exists(potentialPath)) return potentialPath;
-
+            if (Directory.Exists(Path.Combine(currentDir.FullName, "quibord-rs"))) return currentDir.FullName;
             currentDir = currentDir.Parent;
         }
-        return "";
+        return Directory.GetCurrentDirectory();
     }
 }
