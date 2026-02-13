@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Quibord.Cli/Quibord.Cli.csproj" />
+  <Project Path="Quibord.Core/Quibord.Core.csproj" />
+  <Project Path="Quibord.Data/Quibord.Data.csproj" />
+</Solution>
