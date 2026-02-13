@@ -7,49 +7,54 @@ Experiment with porting the Quibord application from Rust (Ratatui) to .NET 10 u
 ## 🎯 Deliverable
 
 A comprehensive implementation plan and project structure for `quibord-dotnet`:
-- [ ] Solution architecture (.NET 10 Solution with multiple projects).
-- [ ] Data migration strategy (TOML lessons and JSON stats).
-- [ ] Core Logic porting (Vim Engine, WPM calculation).
-- [ ] TUI Layer implementation (Spectre.Console Layouts and Widgets).
+- [x] Solution architecture (.NET 10 Solution with multiple projects).
+- [x] Data migration strategy (TOML lessons and JSON stats).
+- [x] Core Logic porting (Typing Engine, WPM calculation).
+- [x] TUI Layer implementation (Spectre.Console Layouts and Widgets).
 
 ## ✅ Technical Tasks
 
 ### 1. Solution Setup & Architecture
-- [ ] Create a new directory `quibord-dotnet/`.
-- [ ] Initialize a .NET 10 solution with the following projects:
+- [x] Create a new directory `quibord-net/`.
+- [x] Initialize a .NET 10 solution with the following projects:
     - `Quibord.Core`: Domain models, interfaces, and pure logic.
     - `Quibord.Data`: File IO, TOML parsing (using Tomlyn), and persistence.
     - `Quibord.Cli`: The main TUI application using Spectre.Console.
+- [x] Set up Central Package Management (CPM) via `Directory.Packages.props`.
 
 ### 2. Data Layer Porting
-- [ ] Implement TOML deserialization for `Lesson` and `Exercise` models.
-- [ ] Replicate the `LessonManager` logic to load lessons from the existing `data/lessons` directory.
+- [x] Implement TOML deserialization for `Lesson` and `Exercise` models.
+- [x] Replicate the `LessonManager` logic to load lessons from the existing `quibord-rs/data/lessons` directory.
+- [x] Implement `ConfigManager` for persistence in `data/config.toml`.
 - [ ] Implement `StatsManager` using `System.Text.Json` for progress tracking.
 
 ### 3. Core Engine (The "Brain")
+- [x] Port `QwertyEngine` logic (typing validation, real-time stats).
 - [ ] Port `VimState` and the Vim command processor.
-- [ ] Implement `WpmTracker` and efficiency score logic.
-- [ ] Translate typing validation logic (correct/error detection).
+- [x] Replicate WPM and accuracy calculation formulas.
 
 ### 4. UI Layer (Spectre.Console)
 - [x] Design the Dashboard using Spectre `Layout` and `Panel`.
-- [x] Implement screens for Help and About.
+- [x] Implement screens for Help, About, and Configuration.
 - [x] Implement Lesson Selection screen with filtering.
-- [ ] Implement a custom `KeyboardWidget` using Spectre's `Canvas` or `Table`.
-- [ ] Create the `TypingArea` and `VimEditor` live displays.
-- [ ] Implement the Input Loop (non-blocking read with `AnsiConsole`).
+- [x] Implement a custom `KeyboardWidget` inheriting from `Renderable`.
+- [x] Create the `QwertyScreen` with live text highlighting.
+- [ ] Create the `VimEditor` live display.
+- [x] Implement the Application State Machine and Input Loop.
 
 ### 5. Audio & Polish
 - [ ] Integrate a cross-platform audio library (e.g., `NetCoreAudio`).
-- [ ] Port color themes (Dracula, Monokai) to Spectre `Color` definitions.
+- [x] Port color themes (Dracula, Monokai, Nord, Gruvbox) to Spectre `Color` definitions.
+- [x] Implement exit confirmation modal.
+- [ ] Refine Alternate Screen Buffer support for clean terminal exit.
 
 ## 🎓 Acceptance Criteria
 
-- [ ] .NET Solution builds and runs.
-- [ ] Existing Rust TOML lessons are correctly parsed and displayed in the new CLI.
+- [x] .NET Solution builds and runs.
+- [x] Existing Rust TOML lessons are correctly parsed and displayed.
 - [ ] Basic Vim motions (hjkl) work in a proof-of-concept editor area.
-- [ ] WPM and Accuracy are calculated correctly according to the original Rust formulas.
+- [x] WPM and Accuracy are calculated correctly according to the original Rust formulas.
 
 ## 📝 Developer Notes
 
-**Status:** Planning. This port aims to verify if Spectre.Console can provide a similar level of performance and "feel" compared to Ratatui. Key challenges include the difference in event loop handling (Spectre is more synchronous/procedural by default) and replicating the exact Vim behavior.
+**Status:** In Progress. The UI and QWERTY training mode are substantially complete. The project structure is clean and follows .NET conventions. The next major challenge is the Vim engine and handling complex text object transformations in C#.
