@@ -1,3 +1,13 @@
+//! Application configuration management
+//!
+//! This module handles loading, saving, and managing application configuration
+//! from TOML files stored in the user's config directory.
+//!
+//! # Configuration Location
+//! - Linux: `~/.config/azerty-trainer/config.toml`
+//! - macOS: `~/Library/Application Support/azerty-trainer/config.toml`
+//! - Windows: `%APPDATA%\azerty-trainer\config.toml`
+
 use anyhow::{Context, Result};
 use directories::ProjectDirs;
 use ratatui::style::Color;
@@ -5,40 +15,67 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
 
+/// Application configuration
+///
+/// Contains all user-configurable settings organized by category.
+/// This struct is serialized to/from TOML format.
 #[derive(Debug, Clone, Deserialize, Serialize, Default)]
 pub struct Config {
+    /// General application settings (theme, language, etc.)
     pub general: GeneralConfig,
+    /// QWERTY typing mode settings
     pub qwerty: QwertyConfig,
+    /// Vim mode settings
     pub vim: VimConfig,
+    /// Keyboard shortcut bindings
     pub keybindings: KeyBindings,
 }
 
+/// General application configuration
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct GeneralConfig {
+    /// Color theme name (dracula, gruvbox, nord, solarized, monokai, onedark)
     pub theme: String,
+    /// Interface language code (e.g., "fr", "en")
     pub language: String,
+    /// Whether to show the on-screen keyboard widget
     pub show_keyboard: bool,
     pub sound_enabled: bool,
 }
 
+/// QWERTY typing mode configuration
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct QwertyConfig {
+    /// Target typing speed in Words Per Minute
     pub target_wpm: u32,
+    /// Minimum required accuracy percentage to pass a lesson
     pub min_accuracy: f32,
+    /// Show AZERTY key overlay on the virtual keyboard
     pub show_azerty_overlay: bool,
 }
 
+/// Vim mode configuration
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct VimConfig {
+    /// Display the Vim cheatsheet during exercises
     pub show_cheatsheet: bool,
+    /// Strict mode - require exact Vim command sequences
     pub strict_mode: bool,
 }
 
+/// Keyboard shortcut configuration
+///
+/// Defines the keys used for application-wide shortcuts.
+/// Note: These are display strings, not the actual key codes.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct KeyBindings {
+    /// Key to quit the application
     pub quit: String,
+    /// Key to show help
     pub help: String,
+    /// Key to return to menu
     pub menu: String,
+    /// Key to restart current exercise
     pub restart: String,
 }
 
@@ -192,25 +229,47 @@ impl ConfigManager {
     }
 }
 
+/// Color palette for a theme
+///
+/// Defines all the colors used in the UI for a particular theme.
+/// Each theme has its own color values for these semantic roles.
 pub struct ThemeColors {
+    /// Background color for the application
     pub background: Color,
+    /// Primary text color
     pub foreground: Color,
+    /// Accent color for highlights and selections
     pub accent: Color,
+    /// Color for success states (correct typing)
     pub success: Color,
+    /// Color for error states (incorrect typing)
     pub error: Color,
+    /// Color for warnings and cautions
     pub warning: Color,
+    /// Secondary text color (less important text)
     pub secondary: Color,
+    /// Highlight color for special elements
     pub highlight: Color,
 }
 
+/// Available color themes for the application
+///
+/// Each theme provides a complete color palette optimized for
+/// readability and reduced eye strain during typing practice.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Theme {
+    /// Dracula theme (dark, purple accents)
     #[default]
     Dracula,
+    /// Gruvbox theme (dark, retro colors)
     Gruvbox,
+    /// Nord theme (dark, arctic colors)
     Nord,
+    /// Solarized Dark theme (reduced contrast)
     SolarizedDark,
+    /// Monokai theme (dark, vibrant colors)
     Monokai,
+    /// One Dark theme (dark, blue accents)
     OneDark,
 }
 

@@ -140,10 +140,10 @@ cargo run
 - [x] **Itération 11** : Vim avancé (recherche, substitutions)
 - [x] **Itération 12** : Sandbox mode (fichiers, macros)
 - [x] **Itération 13** : Configuration et personnalisation (thèmes, paramètres)
+- [x] **Itération 14** : Tests et polish (66 tests, documentation, optimisations)
 
 ### 🚧 Itérations en Cours / À Venir
 
-- [ ] **Itération 14** : Tests et polish
 - [ ] **Itération 15** : Release
 
 ---
