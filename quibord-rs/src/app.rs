@@ -114,10 +114,20 @@ impl App {
         selection: &LessonSelection,
         theme: &ThemeColors,
     ) {
-        use ratatui::widgets::{List, ListItem};
+        use ratatui::layout::{Constraint, Direction, Layout};
+        use ratatui::widgets::{Block, Borders, List, ListItem, Paragraph, Wrap};
 
-        let block = Block::default()
-            .title("Select a Lesson")
+        let main_layout = Layout::default()
+            .direction(Direction::Horizontal)
+            .constraints([
+                Constraint::Percentage(40), // Lesson List
+                Constraint::Percentage(60), // Lesson Details
+            ])
+            .split(frame.size());
+
+        // 1. Lesson List
+        let list_block = Block::default()
+            .title(" Select a Lesson ")
             .borders(Borders::ALL)
             .style(Style::default().fg(theme.foreground));
 
@@ -134,15 +144,87 @@ impl App {
                 };
 
                 ListItem::new(format!(
-                    "{:2}. {} - {}",
-                    lesson.level, lesson.title, lesson.description
+                    " {:02}. {}",
+                    lesson.level, lesson.title
                 ))
                 .style(style)
             })
             .collect();
 
-        let list = List::new(items).block(block);
-        frame.render_widget(list, frame.size());
+        let list = List::new(items).block(list_block);
+        frame.render_widget(list, main_layout[0]);
+
+        // 2. Lesson Details
+        if let Some(lesson) = selection.selected_lesson() {
+            let details_block = Block::default()
+                .title(format!(" Details: {} ", lesson.title))
+                .borders(Borders::ALL)
+                .border_style(Style::default().fg(theme.accent));
+            
+            let inner_area = details_block.inner(main_layout[1]);
+            frame.render_widget(details_block, main_layout[1]);
+
+            let details_layout = Layout::default()
+                .direction(Direction::Vertical)
+                .constraints([
+                    Constraint::Length(1), // Level/Category
+                    Constraint::Length(1), // Spacer
+                    Constraint::Min(3),    // Description
+                    Constraint::Length(1), // Spacer
+                    Constraint::Length(5), // Stats/Info
+                    Constraint::Min(1),    // Focus Keys
+                ])
+                .split(inner_area);
+
+            // Level & Category
+            let category_name = format!("{:?}", lesson.category);
+            let meta_text = vec![Line::from(vec![
+                Span::styled("Track: ", Style::default().fg(theme.secondary)),
+                Span::styled(category_name, Style::default().fg(theme.highlight).bold()),
+                Span::raw(" | "),
+                Span::styled("Level: ", Style::default().fg(theme.secondary)),
+                Span::styled(format!("{}", lesson.level), Style::default().fg(theme.highlight).bold()),
+            ])];
+            frame.render_widget(Paragraph::new(meta_text), details_layout[0]);
+
+            // Description
+            let description = Paragraph::new(lesson.description.as_str())
+                .wrap(Wrap { trim: true })
+                .style(Style::default().fg(theme.foreground));
+            frame.render_widget(description, details_layout[2]);
+
+            // Stats & Info
+            let stats_text = vec![
+                Line::from(vec![
+                    Span::styled("• Duration: ", Style::default().fg(theme.secondary)),
+                    Span::styled(format!("~{} min", lesson.estimated_duration_minutes), Style::default().fg(theme.foreground)),
+                ]),
+                Line::from(vec![
+                    Span::styled("• Exercises: ", Style::default().fg(theme.secondary)),
+                    Span::styled(format!("{}", lesson.exercises.len()), Style::default().fg(theme.foreground)),
+                ]),
+                Line::from(vec![
+                    Span::styled("• Target WPM: ", Style::default().fg(theme.secondary)),
+                    Span::styled(format!("{}", lesson.target_wpm), Style::default().fg(theme.success)),
+                ]),
+                Line::from(vec![
+                    Span::styled("• Target Acc: ", Style::default().fg(theme.secondary)),
+                    Span::styled(format!("{}%", lesson.target_accuracy), Style::default().fg(theme.success)),
+                ]),
+            ];
+            frame.render_widget(Paragraph::new(stats_text), details_layout[4]);
+
+            // Focus Keys
+            if !lesson.focus_keys.is_empty() {
+                let keys: String = lesson.focus_keys.iter().map(|c| format!("[{}]", c)).collect::<Vec<_>>().join(" ");
+                let focus_text = vec![
+                    Line::from(""),
+                    Line::from(Span::styled("Focus Keys:", Style::default().fg(theme.warning).bold())),
+                    Line::from(Span::styled(keys, Style::default().fg(theme.highlight))),
+                ];
+                frame.render_widget(Paragraph::new(focus_text), details_layout[5]);
+            }
+        }
     }
 
     fn render_stats_view(frame: &mut ratatui::Frame, stats_view: &StatsView, theme: &ThemeColors) {

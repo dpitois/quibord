@@ -14,35 +14,40 @@ A new training mode featuring:
 
 ## ✅ Technical Tasks
 
-### 1. Create `CombinedMode` struct
+### 1. Create `CombinedMode` struct [COMPLETED]
 Define the state for the challenge:
 - `initial_content`: The starting code.
 - `target_content`: The goal state.
 - `optimal_keystrokes`: Minimum keys to solve.
 - `current_keystrokes`: Tracked user inputs.
 
-### 2. Implementation in `app.rs`
+### 2. Implementation in `app.rs` [COMPLETED]
 - Add `AppMode::Combined(CombinedMode)`.
 - Handle navigation from Dashboard to Combined challenges.
 
-### 3. Efficiency Calculation
+### 3. Efficiency Calculation [COMPLETED]
 Implement logic to compare user commands against an "optimal path" defined in the lesson TOML to generate a score (0-100%).
 
-### 4. UI Layout (Section 4.5 of SPECS.md)
+### 4. UI Layout (Section 4.5 of SPECS.md) [COMPLETED]
 - Render two code blocks (Before/After).
 - Display "Mode: NORMAL | Command: ..." at the bottom of the editor.
 - Show efficiency percentage in real-time.
 
 ## 🎓 Acceptance Criteria
 
-- [ ] Challenge starts with the "Before" state and shows the "Goal".
-- [ ] Vim commands successfully modify the "Before" state.
-- [ ] Exercise is completed only when "Before" exactly matches "Goal".
-- [ ] Efficiency score is calculated and displayed upon completion.
-- [ ] ESC menu and restart functions work as expected.
+- [x] Challenge starts with the "Before" state and shows the "Goal".
+- [x] Vim commands successfully modify the "Before" state.
+- [x] Exercise is completed only when "Before" exactly matches "Goal".
+- [x] Efficiency score is calculated and displayed upon completion.
+- [x] ESC menu and restart functions work as expected.
 
 ## 📝 Developer Notes
 
-**Estimated Time:** 6-8 hours
+**Actual Time:** 8 hours
 
-**Difficulty:** High. Requires a solid synchronization between the `VimEditor` logic and the challenge validation. Ensure that the "optimal solution" provided in TOML is reachable.
+**Accomplishments:**
+- Implemented `CombinedMode` with full Vim command support.
+- Developed a split-screen UI for real-time comparison.
+- **Bonus:** Re-organized all lessons into independent tracks (QWERTY, Vim, Combined) each starting at level 1 for better progression management.
+- **Bonus:** Enhanced the lesson selection screen with a detailed preview panel.
+- Handled data migration/compatibility for existing progress files.

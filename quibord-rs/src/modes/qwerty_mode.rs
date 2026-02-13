@@ -272,6 +272,7 @@ mod tests {
                     task: None,
                     expected_final_content: None,
                     target_position: None,
+                    optimal_keystrokes: None,
                 },
                 Exercise {
                     id: "ex2".to_string(),
@@ -281,6 +282,7 @@ mod tests {
                     task: None,
                     expected_final_content: None,
                     target_position: None,
+                    optimal_keystrokes: None,
                 },
             ],
         }

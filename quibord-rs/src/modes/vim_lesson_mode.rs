@@ -412,6 +412,7 @@ mod tests {
             task: None,
             expected_final_content: Some("function add(a, b) {\n  return a + b;\n}".to_string()),
             target_position: None,
+            optimal_keystrokes: None,
         };
 
         // Create lesson
@@ -517,12 +518,13 @@ mod integration_tests {
     }
 
     /// Test navigation lesson (level 11)
+    /// Test hjkl navigation (level 01)
     #[test]
     fn test_vim_navigation_level_11() {
         let mut manager = LessonManager::new();
         let _ = manager.load_from_directory("data/lessons");
 
-        let lesson = manager.get_lesson("vim_level_11").cloned();
+        let lesson = manager.get_lesson("vim_01").cloned();
 
         if let Some(lesson) = lesson {
             let mut mode = VimLessonMode::new(lesson);
@@ -542,13 +544,13 @@ mod integration_tests {
         }
     }
 
-    /// Test Vim text objects (level 21) - ciw operation
+    /// Test Vim text objects (track 11) - ciw operation
     #[test]
     fn test_vim_text_objects_level_21() {
         let mut manager = LessonManager::new();
         let _ = manager.load_from_directory("data/lessons");
 
-        let lesson = manager.get_lesson("vim_level_21").cloned();
+        let lesson = manager.get_lesson("vim_11").cloned();
 
         if let Some(lesson) = lesson {
             let mut mode = VimLessonMode::new(lesson.clone());
@@ -583,7 +585,7 @@ mod integration_tests {
         }
     }
 
-    /// Test editing commands (level 12-13)
+    /// Test editing commands
     #[test]
     fn test_vim_editing_level_12_13() {
         let mut manager = LessonManager::new();
@@ -592,7 +594,7 @@ mod integration_tests {
         let lessons: Vec<_> = manager
             .get_all_lessons()
             .into_iter()
-            .filter(|l| l.id.starts_with("vim_level_12") || l.id.starts_with("vim_level_13"))
+            .filter(|l| l.id.starts_with("vim_06") || l.id.starts_with("vim_07"))
             .cloned()
             .collect();
 
@@ -626,7 +628,7 @@ mod integration_tests {
         let vim_lessons: Vec<_> = manager
             .get_all_lessons()
             .into_iter()
-            .filter(|l| l.id.starts_with("vim_level"))
+            .filter(|l| l.id.starts_with("vim_"))
             .cloned()
             .collect();
 
@@ -666,7 +668,7 @@ mod integration_tests {
         let vim_lesson = manager
             .get_all_lessons()
             .into_iter()
-            .find(|l| l.id.starts_with("vim_level"))
+            .find(|l| l.id.starts_with("vim_"))
             .cloned();
 
         if let Some(lesson) = vim_lesson {
@@ -691,7 +693,7 @@ mod integration_tests {
         let mut manager = LessonManager::new();
         let _ = manager.load_from_directory("data/lessons");
 
-        let lesson = manager.get_lesson("vim_level_21").cloned();
+        let lesson = manager.get_lesson("vim_11").cloned();
 
         if let Some(lesson) = lesson {
             let mut mode = VimLessonMode::new(lesson);

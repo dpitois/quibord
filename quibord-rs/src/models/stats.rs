@@ -17,8 +17,13 @@ pub struct UserProgress {
 pub struct CurrentLevel {
     pub qwerty_level: u32,
     pub vim_level: u32,
+    #[serde(default = "default_level")]
     pub combined_level: u32,
     pub vim_intro_complete: bool,
+}
+
+fn default_level() -> u32 {
+    1
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
