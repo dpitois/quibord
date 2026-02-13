@@ -33,6 +33,7 @@ impl<'a> KeyboardWidget<'a> {
         self
     }
 
+    #[allow(dead_code)]
     pub fn show_azerty(mut self, show: bool) -> Self {
         self.show_azerty_overlay = show;
         self
@@ -56,17 +57,15 @@ impl<'a> KeyboardWidget<'a> {
             } else {
                 base.fg(theme.foreground)
             }
+        } else if Some(key) == self.highlight_key {
+            base.fg(ratatui::style::Color::Black)
+                .bg(ratatui::style::Color::Green)
+                .add_modifier(Modifier::BOLD)
+        } else if self.recent_errors.contains(&key) {
+            base.fg(ratatui::style::Color::Red)
+                .add_modifier(Modifier::UNDERLINED)
         } else {
-            if Some(key) == self.highlight_key {
-                base.fg(ratatui::style::Color::Black)
-                    .bg(ratatui::style::Color::Green)
-                    .add_modifier(Modifier::BOLD)
-            } else if self.recent_errors.contains(&key) {
-                base.fg(ratatui::style::Color::Red)
-                    .add_modifier(Modifier::UNDERLINED)
-            } else {
-                base.fg(ratatui::style::Color::White)
-            }
+            base.fg(ratatui::style::Color::White)
         }
     }
 }
@@ -102,7 +101,7 @@ impl Widget for KeyboardWidget<'_> {
                         Style::default()
                     };
                     buf.set_string(x, y, "[", bracket_style);
-                    buf.set_string(x + 1, y, &key.to_string(), style);
+                    buf.set_string(x + 1, y, key.to_string(), style);
                     buf.set_string(x + 2, y, "]", bracket_style);
                 }
 

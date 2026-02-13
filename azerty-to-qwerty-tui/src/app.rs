@@ -372,7 +372,6 @@ impl App {
         theme: &ThemeColors,
     ) {
         use ratatui::layout::{Constraint, Direction, Layout};
-        use ratatui::style::Color;
         use ratatui::widgets::{Block, Borders, Clear, List, ListItem, Paragraph};
 
         let main_layout = Layout::default()
@@ -684,8 +683,8 @@ impl App {
                     }
                 }
             }
-            AppMode::Stats(_) => match key.code {
-                KeyCode::Esc => {
+            AppMode::Stats(_) => {
+                if key.code == KeyCode::Esc {
                     let lessons: Vec<Lesson> = self
                         .lesson_manager
                         .get_all_lessons()
@@ -694,8 +693,7 @@ impl App {
                         .collect();
                     self.current_mode = AppMode::LessonSelection(LessonSelection::new(lessons));
                 }
-                _ => {}
-            },
+            }
             AppMode::Sandbox(sandbox_mode) => {
                 match sandbox_mode.handle_key_event(key) {
                     SandboxAction::Continue => {

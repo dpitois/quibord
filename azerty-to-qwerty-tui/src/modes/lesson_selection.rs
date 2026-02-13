@@ -12,6 +12,7 @@ pub struct LessonSelection {
     selected: usize,
 }
 
+#[allow(dead_code)]
 impl LessonSelection {
     pub fn new(lessons: Vec<Lesson>) -> Self {
         Self {

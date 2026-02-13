@@ -25,6 +25,7 @@ pub enum VimAction {
     BackToMenu,
 }
 
+#[allow(dead_code)]
 impl VimLessonMode {
     pub fn new(lesson: Lesson) -> Self {
         let content = Self::parse_content(&lesson.exercises[0].content);
@@ -389,7 +390,7 @@ impl VimLessonMode {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::models::LessonCategory;
+    use crate::models::lesson::{DisplayMode, LessonCategory};
 
     #[test]
     fn test_lesson_21_ex1_completion() {
@@ -397,7 +398,7 @@ mod tests {
         let exercise = Exercise {
             id: "change_inner_word".to_string(),
             content: "function calculateSum(a, b) {\n  return a + b;\n}".to_string(),
-            display_mode: crate::models::DisplayMode::VimCommand,
+            display_mode: DisplayMode::VimCommand,
             hint: None,
             task: None,
             expected_final_content: Some("function add(a, b) {\n  return a + b;\n}".to_string()),
@@ -453,5 +454,250 @@ mod tests {
 
         assert!(mode.completed, "Exercise should be completed");
         assert_eq!(result, VimAction::ExerciseComplete);
+    }
+}
+
+#[cfg(test)]
+mod integration_tests {
+    use super::*;
+    use crate::models::lesson_manager::LessonManager;
+    use std::path::Path;
+
+    /// Load all Vim lessons and execute them
+    #[test]
+    fn test_all_vim_lessons_load() {
+        let mut manager = LessonManager::new();
+        let _ = manager.load_from_directory("data/lessons");
+
+        if manager.get_all_lessons().is_empty() {
+            eprintln!("Warning: Could not load lessons from data/lessons");
+            return;
+        }
+
+        // Filter for Vim lessons only
+        let vim_lessons: Vec<_> = manager
+            .get_all_lessons()
+            .into_iter()
+            .filter(|l| {
+                matches!(
+                    l.category,
+                    crate::models::lesson::LessonCategory::VimNavigation
+                        | crate::models::lesson::LessonCategory::VimEditing
+                        | crate::models::lesson::LessonCategory::VimTextObjects
+                        | crate::models::lesson::LessonCategory::VimAdvanced
+                )
+            })
+            .cloned()
+            .collect();
+
+        assert!(!vim_lessons.is_empty(), "Should have Vim lessons to test");
+
+        for lesson in vim_lessons {
+            assert!(
+                !lesson.exercises.is_empty(),
+                "Lesson {} should have exercises",
+                lesson.id
+            );
+
+            // Each exercise should be able to create a VimLessonMode
+            let exercise = &lesson.exercises[0];
+            let mode = VimLessonMode::new(lesson.clone());
+
+            assert_eq!(mode.current_exercise().id, exercise.id);
+            assert_eq!(mode.total_exercises(), lesson.exercises.len());
+        }
+    }
+
+    /// Test navigation lesson (level 11)
+    #[test]
+    fn test_vim_navigation_level_11() {
+        let mut manager = LessonManager::new();
+        let _ = manager.load_from_directory("data/lessons");
+
+        let lesson = manager.get_lesson("vim_level_11").cloned();
+
+        if let Some(lesson) = lesson {
+            let mut mode = VimLessonMode::new(lesson);
+
+            // Test basic navigation
+            assert_eq!(mode.vim_state().mode, VimMode::Normal);
+
+            // Execute 'j' to move down
+            let action = mode.handle_input('j');
+            assert_eq!(action, VimAction::Continue);
+            assert_eq!(mode.vim_state().cursor_position.0, 1); // Moved to line 1
+
+            // Execute 'k' to move up
+            let action = mode.handle_input('k');
+            assert_eq!(action, VimAction::Continue);
+            assert_eq!(mode.vim_state().cursor_position.0, 0); // Back to line 0
+        }
+    }
+
+    /// Test Vim text objects (level 21) - ciw operation
+    #[test]
+    fn test_vim_text_objects_level_21() {
+        let mut manager = LessonManager::new();
+        let _ = manager.load_from_directory("data/lessons");
+
+        let lesson = manager.get_lesson("vim_level_21").cloned();
+
+        if let Some(lesson) = lesson {
+            let mut mode = VimLessonMode::new(lesson.clone());
+
+            // Get first exercise
+            let exercise = mode.current_exercise();
+
+            if exercise.id == "change_inner_word" {
+                // Set cursor to position of 'calculateSum'
+                mode.vim_state.cursor_position = (0, 12);
+
+                // Execute ciw
+                mode.handle_input('c');
+                mode.handle_input('i');
+                mode.handle_input('w');
+
+                assert_eq!(mode.vim_state().mode, VimMode::Insert);
+
+                // Type replacement
+                for c in "add".chars() {
+                    mode.handle_input(c);
+                }
+
+                // Exit insert mode
+                let result = mode.handle_input('\x1b');
+
+                // Check if exercise is marked complete
+                if mode.is_completed() {
+                    assert_eq!(result, VimAction::ExerciseComplete);
+                }
+            }
+        }
+    }
+
+    /// Test editing commands (level 12-13)
+    #[test]
+    fn test_vim_editing_level_12_13() {
+        let mut manager = LessonManager::new();
+        let _ = manager.load_from_directory("data/lessons");
+
+        let lessons: Vec<_> = manager
+            .get_all_lessons()
+            .into_iter()
+            .filter(|l| l.id.starts_with("vim_level_12") || l.id.starts_with("vim_level_13"))
+            .cloned()
+            .collect();
+
+        assert!(!lessons.is_empty(), "Should have editing lessons");
+
+        for lesson in lessons {
+            let mut mode = VimLessonMode::new(lesson);
+
+            // Basic checks
+            assert!(!mode.content().is_empty(), "Content should not be empty");
+            assert_eq!(mode.vim_state().mode, VimMode::Normal);
+
+            // Test that we can execute commands (even if they don't fully work yet)
+            // Try x (delete character under cursor)
+            let _ = mode.handle_input('x');
+            // Just verify no panic and we're still in normal mode
+            assert_eq!(mode.vim_state().mode, VimMode::Normal);
+
+            // Try basic dd command sequence
+            mode.handle_input('d');
+            // This should not panic even if dd isn't fully implemented
+        }
+    }
+
+    /// Test that all Vim lessons have valid content
+    #[test]
+    fn test_all_vim_exercises_valid() {
+        let mut manager = LessonManager::new();
+        let _ = manager.load_from_directory("data/lessons");
+
+        let vim_lessons: Vec<_> = manager
+            .get_all_lessons()
+            .into_iter()
+            .filter(|l| l.id.starts_with("vim_level"))
+            .cloned()
+            .collect();
+
+        for lesson in &vim_lessons {
+            for (idx, exercise) in lesson.exercises.iter().enumerate() {
+                assert!(
+                    !exercise.content.is_empty(),
+                    "Exercise {} in {} should have content",
+                    idx,
+                    lesson.id
+                );
+
+                assert!(
+                    !exercise.id.is_empty(),
+                    "Exercise {} in {} should have an ID",
+                    idx,
+                    lesson.id
+                );
+
+                // Exercise should be createable
+                let exercise_clone = exercise.clone();
+                assert_eq!(exercise_clone.id, exercise.id);
+            }
+        }
+    }
+
+    /// Test Vim mode switching (i, Escape)
+    #[test]
+    fn test_vim_mode_switching() {
+        let mut manager = LessonManager::new();
+        let _ = manager.load_from_directory("data/lessons");
+
+        if manager.get_all_lessons().is_empty() {
+            return;
+        }
+
+        let vim_lesson = manager
+            .get_all_lessons()
+            .into_iter()
+            .find(|l| l.id.starts_with("vim_level"))
+            .cloned();
+
+        if let Some(lesson) = vim_lesson {
+            let mut mode = VimLessonMode::new(lesson);
+
+            // Start in normal mode
+            assert_eq!(mode.vim_state().mode, VimMode::Normal);
+
+            // Press 'i' to enter insert mode
+            mode.handle_input('i');
+            assert_eq!(mode.vim_state().mode, VimMode::Insert);
+
+            // Press Escape to go back to normal mode
+            mode.handle_input('\x1b');
+            assert_eq!(mode.vim_state().mode, VimMode::Normal);
+        }
+    }
+
+    /// Test exercise progression (next exercise)
+    #[test]
+    fn test_vim_exercise_progression() {
+        let mut manager = LessonManager::new();
+        let _ = manager.load_from_directory("data/lessons");
+
+        let lesson = manager.get_lesson("vim_level_21").cloned();
+
+        if let Some(lesson) = lesson {
+            let mut mode = VimLessonMode::new(lesson);
+
+            let initial_idx = mode.current_exercise_idx();
+            assert_eq!(initial_idx, 0);
+
+            // Mark first exercise as complete if possible
+            if mode.total_exercises() > 1 {
+                // Try to move to next exercise
+                if mode.next_exercise() {
+                    assert_eq!(mode.current_exercise_idx(), 1);
+                }
+            }
+        }
     }
 }

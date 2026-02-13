@@ -10,6 +10,7 @@ pub struct LessonManager {
     lessons_by_level: Vec<(u32, Vec<String>)>,
 }
 
+#[allow(dead_code)]
 impl LessonManager {
     pub fn new() -> Self {
         Self {

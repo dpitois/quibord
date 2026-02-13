@@ -88,7 +88,7 @@ impl<'a> Widget for VimContentWidget<'a> {
                     Style::default().fg(self.theme.foreground)
                 };
 
-                buf.set_string(x, y, &ch.to_string(), style);
+                buf.set_string(x, y, ch.to_string(), style);
             }
         }
     }

@@ -85,8 +85,6 @@ impl StatsManager {
     }
 
     fn update_streak(&mut self, _session_date: &chrono::DateTime<Utc>) {
-        use chrono::Datelike;
-
         let today = Utc::now().date_naive();
         let last_date = self.progress.last_session.date_naive();
 

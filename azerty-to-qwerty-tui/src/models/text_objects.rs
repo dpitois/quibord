@@ -84,6 +84,7 @@ impl TextObject {
 }
 
 #[derive(Debug, Clone)]
+#[allow(dead_code)]
 pub struct TextObjectRange {
     pub start_line: usize,
     pub start_col: usize,
@@ -92,6 +93,7 @@ pub struct TextObjectRange {
     pub includes_delimiters: bool,
 }
 
+#[allow(dead_code)]
 impl TextObjectRange {
     pub fn find(
         content: &[String],
@@ -266,6 +268,7 @@ impl TextObjectRange {
                 .collect()
         } else {
             let mut result = String::new();
+            #[allow(clippy::needless_range_loop)]
             for line_idx in self.start_line..=self.end_line {
                 let line = &content[line_idx];
                 let start = if line_idx == self.start_line {

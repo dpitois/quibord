@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
 
-#[derive(Debug, Clone, Deserialize, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
 pub struct Config {
     pub general: GeneralConfig,
     pub qwerty: QwertyConfig,
@@ -40,17 +40,6 @@ pub struct KeyBindings {
     pub help: String,
     pub menu: String,
     pub restart: String,
-}
-
-impl Default for Config {
-    fn default() -> Self {
-        Self {
-            general: GeneralConfig::default(),
-            qwerty: QwertyConfig::default(),
-            vim: VimConfig::default(),
-            keybindings: KeyBindings::default(),
-        }
-    }
 }
 
 impl Default for GeneralConfig {
@@ -108,6 +97,7 @@ impl Clone for ConfigManager {
     }
 }
 
+#[allow(dead_code)]
 impl ConfigManager {
     pub fn new() -> Result<Self> {
         let proj_dirs = ProjectDirs::from("com", "azerty-trainer", "azerty-trainer")
@@ -213,8 +203,9 @@ pub struct ThemeColors {
     pub highlight: Color,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Theme {
+    #[default]
     Dracula,
     Gruvbox,
     Nord,
@@ -321,11 +312,5 @@ impl Theme {
             Theme::Monokai,
             Theme::OneDark,
         ]
-    }
-}
-
-impl Default for Theme {
-    fn default() -> Self {
-        Theme::Dracula
     }
 }

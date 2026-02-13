@@ -16,6 +16,7 @@ pub struct VimCommandStats {
     pub current_mode: Option<VimMode>,
 }
 
+#[allow(dead_code)]
 impl VimCommandStats {
     pub fn new() -> Self {
         Self {

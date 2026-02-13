@@ -8,6 +8,7 @@ pub struct SearchState {
     pub is_searching: bool,
 }
 
+#[allow(dead_code)]
 impl SearchState {
     pub fn new() -> Self {
         Self {

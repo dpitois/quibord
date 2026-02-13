@@ -9,6 +9,7 @@ pub struct FileDialog {
     error_message: Option<String>,
 }
 
+#[allow(dead_code)]
 impl FileDialog {
     pub fn new() -> anyhow::Result<Self> {
         let current_dir = std::env::current_dir()?;

@@ -52,8 +52,8 @@ impl Substitution {
             return None;
         }
 
-        let rest = if rest.starts_with("substitute") {
-            &rest["substitute".len()..]
+        let rest = if let Some(stripped) = rest.strip_prefix("substitute") {
+            stripped
         } else {
             &rest[1..] // Skip 's'
         };
@@ -120,11 +120,9 @@ impl Substitution {
                 let count = line.matches(&self.old).count();
                 *line = line.replace(&self.old, &self.new);
                 total_replacements += count;
-            } else {
-                if let Some(pos) = line.find(&self.old) {
-                    line.replace_range(pos..pos + self.old.len(), &self.new);
-                    total_replacements += 1;
-                }
+            } else if let Some(pos) = line.find(&self.old) {
+                line.replace_range(pos..pos + self.old.len(), &self.new);
+                total_replacements += 1;
             }
         }
 

@@ -7,6 +7,7 @@ use ratatui::{
 
 use crate::ui::widgets::keyboard::KeyboardWidget;
 
+#[allow(dead_code)]
 pub fn render(frame: &mut Frame, highlight_key: Option<char>, recent_errors: Vec<char>) {
     let main_layout = Layout::default()
         .direction(Direction::Vertical)

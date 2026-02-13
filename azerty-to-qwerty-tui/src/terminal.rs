@@ -6,6 +6,7 @@ use std::io::{self, stdout};
 
 pub struct Terminal;
 
+#[allow(dead_code)]
 impl Terminal {
     pub fn init() -> io::Result<()> {
         enable_raw_mode()?;

@@ -17,9 +17,11 @@ pub struct ConfigScreen {
     config_manager: ConfigManager,
     selected_option: usize,
     edit_mode: bool,
+    #[allow(dead_code)]
     themes: Vec<Theme>,
 }
 
+#[allow(dead_code)]
 impl ConfigScreen {
     pub fn new(config_manager: ConfigManager) -> Self {
         let themes = Theme::all_themes();
@@ -185,11 +187,7 @@ impl ConfigScreen {
                 }
             }
             KeyCode::Enter => {
-                if self.edit_mode {
-                    self.edit_mode = false;
-                } else {
-                    self.edit_mode = true;
-                }
+                self.edit_mode = !self.edit_mode;
             }
             KeyCode::Left | KeyCode::Right if self.edit_mode => {
                 self.handle_edit(key.code == KeyCode::Right);
@@ -214,12 +212,10 @@ impl ConfigScreen {
 
                 let new_idx = if increment {
                     (current_idx + 1) % themes.len()
+                } else if current_idx == 0 {
+                    themes.len() - 1
                 } else {
-                    if current_idx == 0 {
-                        themes.len() - 1
-                    } else {
-                        current_idx - 1
-                    }
+                    current_idx - 1
                 };
 
                 config.general.theme = themes[new_idx].name().to_lowercase();
@@ -238,7 +234,7 @@ impl ConfigScreen {
             4 => {
                 let step = 5;
                 config.qwerty.min_accuracy =
-                    (config.qwerty.min_accuracy as i32 + step as i32).clamp(50, 100) as f32;
+                    (config.qwerty.min_accuracy as i32 + step).clamp(50, 100) as f32;
             }
             5 => {
                 config.vim.show_cheatsheet = !config.vim.show_cheatsheet;
@@ -282,7 +278,9 @@ enum ConfigOption {
     NumberInput {
         label: String,
         value: u32,
+        #[allow(dead_code)]
         min: u32,
+        #[allow(dead_code)]
         max: u32,
     },
     LanguageSelect {

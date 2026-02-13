@@ -7,6 +7,7 @@ use ratatui::{
 
 pub struct VimCheatsheet;
 
+#[allow(dead_code)]
 impl VimCheatsheet {
     pub fn render_compact(area: Rect, buf: &mut Buffer, mode: VimMode) {
         let text = match mode {

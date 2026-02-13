@@ -1,5 +1,6 @@
 mod app;
 mod config;
+mod constants;
 mod models;
 mod modes;
 mod stats_manager;

@@ -8,6 +8,7 @@ pub struct WpmTracker {
     last_update: Option<Instant>,
 }
 
+#[allow(dead_code)]
 impl WpmTracker {
     pub fn new() -> Self {
         Self {
@@ -42,7 +43,7 @@ impl WpmTracker {
         // Update WPM every 500ms or if it's the first update
         if self
             .last_update
-            .map_or(true, |last| now.duration_since(last).as_millis() >= 500)
+            .is_none_or(|last| now.duration_since(last).as_millis() >= 500)
         {
             self.last_wpm = self.calculate_current_wpm();
             self.last_update = Some(now);

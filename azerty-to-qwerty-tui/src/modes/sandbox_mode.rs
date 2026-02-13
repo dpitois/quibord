@@ -9,6 +9,7 @@ use std::fs;
 use std::path::PathBuf;
 
 #[derive(Debug, PartialEq)]
+#[allow(dead_code)]
 pub enum SandboxAction {
     Continue,
     BackToMenu,
@@ -31,6 +32,7 @@ pub struct SandboxMode {
     message_time: Option<std::time::Instant>,
 }
 
+#[allow(dead_code)]
 impl SandboxMode {
     pub fn new() -> anyhow::Result<Self> {
         let mut vim_stats = VimCommandStats::new();
@@ -327,7 +329,7 @@ impl SandboxMode {
         let cmd = self.vim_state.command_buffer.clone();
         let parts: Vec<&str> = cmd.split_whitespace().collect();
 
-        match parts.get(0).copied() {
+        match parts.first().copied() {
             Some("q") | Some("quit") => {
                 if self.is_modified {
                     self.show_message("Unsaved changes! Use :q! to force quit".to_string());
@@ -381,7 +383,7 @@ impl SandboxMode {
                     return SandboxAction::BackToMenu;
                 }
             }
-            Some(line) if line.chars().next().map_or(false, |c| c.is_ascii_digit()) => {
+            Some(line) if line.chars().next().is_some_and(|c| c.is_ascii_digit()) => {
                 // :10 -> go to line 10
                 if let Ok(num) = line.parse::<usize>() {
                     self.vim_state.cursor_position.0 = num

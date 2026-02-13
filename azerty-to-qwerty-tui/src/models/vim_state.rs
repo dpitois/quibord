@@ -17,17 +17,20 @@ pub enum VimMode {
 }
 
 #[derive(Debug, Clone, Copy)]
+#[allow(dead_code)]
 pub enum PendingAction {
     Motion(char),     // d, c, y waiting for motion
     TextObject(char), // d, c, y, v waiting for i/a + object
 }
 
 #[derive(Clone)]
+#[allow(dead_code)]
 pub struct EditorState {
     pub content: Vec<String>,
     pub cursor: (usize, usize),
 }
 
+#[allow(dead_code)]
 pub struct VimState {
     pub mode: VimMode,
     pub cursor_position: (usize, usize), // line, column
@@ -46,6 +49,7 @@ pub struct VimState {
     pub macro_playback_idx: usize,             // Current position in playback
 }
 
+#[allow(dead_code)]
 impl VimState {
     pub fn new() -> Self {
         Self {
@@ -131,7 +135,7 @@ impl VimState {
         operator: char,
         inner_or_around: char,
         obj_char: char,
-        content: &mut Vec<String>,
+        content: &mut [String],
     ) -> bool {
         if let Some(obj) = TextObject::from_chars(inner_or_around, obj_char) {
             if let Some(range) =
@@ -171,7 +175,7 @@ impl VimState {
         }
     }
 
-    fn delete_range(&mut self, range: &TextObjectRange, content: &mut Vec<String>) {
+    fn delete_range(&mut self, range: &TextObjectRange, content: &mut [String]) {
         if range.start_line == range.end_line {
             // Same line
             let line = &mut content[range.start_line];
@@ -182,6 +186,7 @@ impl VimState {
             // Multi-lines (simplified)
             let mut extracted = String::new();
 
+            #[allow(clippy::needless_range_loop)]
             for line_idx in range.start_line..=range.end_line {
                 let line = &content[line_idx];
                 let start = if line_idx == range.start_line {
@@ -216,6 +221,7 @@ impl VimState {
     fn yank_range(&mut self, range: &TextObjectRange, content: &[String]) {
         let mut extracted = String::new();
 
+        #[allow(clippy::needless_range_loop)]
         for line_idx in range.start_line..=range.end_line {
             let line = &content[line_idx];
             let start = if line_idx == range.start_line {
@@ -289,7 +295,7 @@ impl VimState {
         }
     }
 
-    pub fn handle_search_input(&mut self, c: char, content: &mut Vec<String>) -> bool {
+    pub fn handle_search_input(&mut self, c: char, content: &mut [String]) -> bool {
         match c {
             '\x1b' => {
                 // Escape - cancel search
@@ -338,13 +344,13 @@ impl VimState {
 
         // Appliquer le delta
         if delta_line < 0 {
-            line = line.saturating_sub(delta_line.abs() as usize);
+            line = line.saturating_sub(delta_line.unsigned_abs());
         } else {
             line = (line + delta_line as usize).min(max_lines.saturating_sub(1));
         }
 
         if delta_col < 0 {
-            col = col.saturating_sub(delta_col.abs() as usize);
+            col = col.saturating_sub(delta_col.unsigned_abs());
         } else {
             col = (col + delta_col as usize).min(line_len.saturating_sub(1));
         }

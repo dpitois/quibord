@@ -8,6 +8,7 @@ pub struct MacroRecorder {
     pub registers: HashMap<char, Vec<KeyEvent>>,
 }
 
+#[allow(dead_code)]
 impl MacroRecorder {
     pub fn new() -> Self {
         Self {

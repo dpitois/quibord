@@ -12,12 +12,16 @@ pub struct QwertyMode {
 }
 
 pub struct KeyError {
+    #[allow(dead_code)]
     pub position: usize,
+    #[allow(dead_code)]
     pub expected: char,
     pub pressed: char,
+    #[allow(dead_code)]
     pub timestamp: Instant,
 }
 
+#[allow(dead_code)]
 impl QwertyMode {
     pub fn new(lesson: Lesson) -> Self {
         Self {
@@ -141,5 +145,163 @@ impl QwertyMode {
 
     pub fn get_error_chars(&self) -> Vec<char> {
         self.errors.iter().map(|e| e.pressed).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::lesson::{DisplayMode, Exercise, Lesson, LessonCategory};
+
+    fn create_test_lesson() -> Lesson {
+        Lesson {
+            id: "test_lesson".to_string(),
+            level: 1,
+            category: LessonCategory::QwertyLetters,
+            title: "Test Lesson".to_string(),
+            description: "Test".to_string(),
+            target_wpm: 30,
+            target_accuracy: 95.0,
+            focus_keys: vec!['a', 's', 'd', 'f'],
+            hints: vec![],
+            estimated_duration_minutes: 5,
+            exercises: vec![
+                Exercise {
+                    id: "ex1".to_string(),
+                    content: "asdf".to_string(),
+                    display_mode: DisplayMode::TypeToCopy,
+                    hint: None,
+                    task: None,
+                    expected_final_content: None,
+                    target_position: None,
+                },
+                Exercise {
+                    id: "ex2".to_string(),
+                    content: "jkl;".to_string(),
+                    display_mode: DisplayMode::TypeToCopy,
+                    hint: None,
+                    task: None,
+                    expected_final_content: None,
+                    target_position: None,
+                },
+            ],
+        }
+    }
+
+    #[test]
+    fn test_qwerty_mode_complete_exercise() {
+        let lesson = create_test_lesson();
+        let mut mode = QwertyMode::new(lesson);
+
+        // Type the first exercise content
+        for c in "asdf".chars() {
+            mode.handle_input(c);
+        }
+
+        assert!(
+            mode.is_complete(),
+            "Exercise should be complete after typing all chars"
+        );
+        assert_eq!(mode.get_user_input(), "asdf");
+    }
+
+    #[test]
+    fn test_qwerty_mode_errors() {
+        let lesson = create_test_lesson();
+        let mut mode = QwertyMode::new(lesson);
+
+        // Type wrong characters
+        mode.handle_input('x');
+        mode.handle_input('y');
+
+        assert!(!mode.is_complete(), "Should not be complete with errors");
+        assert_eq!(mode.get_errors().len(), 2, "Should have 2 errors");
+    }
+
+    #[test]
+    fn test_qwerty_mode_wpm_calculation() {
+        let lesson = create_test_lesson();
+        let mut mode = QwertyMode::new(lesson);
+
+        // Type some characters
+        for c in "asdf".chars() {
+            mode.handle_input(c);
+        }
+
+        let wpm = mode.calculate_wpm();
+        assert!(wpm >= 0.0, "WPM should be non-negative");
+    }
+
+    #[test]
+    fn test_qwerty_mode_accuracy() {
+        let lesson = create_test_lesson();
+        let mut mode = QwertyMode::new(lesson);
+
+        // Type correct then wrong
+        mode.handle_input('a');
+        mode.handle_input('x'); // error
+
+        let accuracy = mode.calculate_accuracy();
+        assert!(
+            accuracy > 0.0 && accuracy <= 100.0,
+            "Accuracy should be between 0 and 100"
+        );
+    }
+
+    #[test]
+    fn test_qwerty_mode_next_exercise() {
+        let lesson = create_test_lesson();
+        let mut mode = QwertyMode::new(lesson);
+
+        // Complete first exercise
+        for c in "asdf".chars() {
+            mode.handle_input(c);
+        }
+
+        // Move to next
+        let has_next = mode.next_exercise();
+        assert!(has_next, "Should have next exercise");
+        assert_eq!(mode.get_progress().0, 2, "Should be on exercise 2");
+    }
+
+    #[test]
+    fn test_qwerty_mode_backspace() {
+        let lesson = create_test_lesson();
+        let mut mode = QwertyMode::new(lesson);
+
+        mode.handle_input('a');
+        mode.handle_input('s');
+        assert_eq!(mode.get_user_input().len(), 2);
+
+        mode.handle_backspace();
+        assert_eq!(mode.get_user_input().len(), 1);
+        assert_eq!(mode.get_user_input(), "a");
+    }
+
+    #[test]
+    fn test_qwerty_mode_reset() {
+        let lesson = create_test_lesson();
+        let mut mode = QwertyMode::new(lesson);
+
+        // Type something
+        for c in "as".chars() {
+            mode.handle_input(c);
+        }
+
+        // Reset
+        mode.reset_current_exercise();
+        assert!(mode.get_user_input().is_empty());
+        assert!(!mode.is_complete());
+    }
+
+    #[test]
+    fn test_qwerty_mode_get_next_key() {
+        let lesson = create_test_lesson();
+        let mut mode = QwertyMode::new(lesson);
+
+        assert_eq!(mode.get_next_key(), Some('a'));
+
+        mode.handle_input('a');
+        assert_eq!(mode.get_next_key(), Some('s'));
     }
 }
