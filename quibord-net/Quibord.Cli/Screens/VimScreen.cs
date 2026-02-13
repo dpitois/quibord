@@ -23,17 +23,32 @@ public static class VimScreen
 
         layout["Editor"].Update(CreateEditorPanel(engine, theme));
 
-        string modeStr = engine.Mode.ToString().ToUpper();
-        string posStr = $"LN {engine.CursorLine + 1}, COL {engine.CursorCol + 1}";
-        string pendingStr = engine.PendingCommand.HasValue ? $" -- {engine.PendingCommand} --" : "";
+        // Status Bar logic with Search support
+        IRenderable statusBarContent;
+        if (engine.Mode == VimMode.Search)
+        {
+            statusBarContent = new Text($"/{engine.SearchBuffer}", theme.GetStyle("accent"));
+        }
+        else if (engine.Mode == VimMode.Command)
+        {
+            statusBarContent = new Text($":{engine.CommandBuffer}", theme.GetStyle("accent"));
+        }
+        else
+        {
+            string modeStr = engine.Mode.ToString().ToUpper();
+            string posStr = $"LN {engine.CursorLine + 1}, COL {engine.CursorCol + 1}";
+            string pendingStr = engine.PendingCommand.HasValue ? $" -- {engine.PendingCommand} --" : "";
+            
+            var grid = new Grid().AddColumns(3);
+            grid.AddRow(
+                new Text($"-- {modeStr} --", GetModeStyle(engine.Mode, theme)),
+                new Text(pendingStr, theme.GetStyle("warning")),
+                new Text(posStr, theme.GetStyle("secondary")).RightJustified()
+            );
+            statusBarContent = grid;
+        }
         
-        var grid = new Grid().AddColumns(3);
-        grid.AddRow(
-            new Text($"-- {modeStr} --", GetModeStyle(engine.Mode, theme)),
-            new Text(pendingStr, theme.GetStyle("warning")),
-            new Text(posStr, theme.GetStyle("secondary")).RightJustified()
-        );
-        layout["StatusBar"].Update(grid);
+        layout["StatusBar"].Update(statusBarContent);
 
         return layout;
     }
@@ -74,7 +89,7 @@ public static class VimScreen
     {
         VimMode.Insert => theme.GetStyle("success"),
         VimMode.Visual or VimMode.VisualLine => theme.GetStyle("warning"),
-        VimMode.Command => theme.GetStyle("accent"),
+        VimMode.Command or VimMode.Search => theme.GetStyle("accent"),
         _ => theme.GetStyle("foreground")
     };
 }
