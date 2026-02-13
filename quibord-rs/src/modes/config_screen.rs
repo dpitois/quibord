@@ -1,5 +1,4 @@
-use crate::config::{ConfigManager, Theme};
-use crate::ui::themes::get_theme_colors;
+use crate::config::{ConfigManager, Theme, ThemeColors};
 use crossterm::event::KeyCode;
 use ratatui::{
     layout::Rect,
@@ -86,9 +85,8 @@ impl ConfigScreen {
         ]
     }
 
-    pub fn render(&self, frame: &mut Frame, area: Rect) {
+    pub fn render(&self, frame: &mut Frame, area: Rect, theme_colors: &ThemeColors) {
         let options = self.get_options();
-        let theme_colors = get_theme_colors(&self.config_manager.get_config().general.theme);
 
         let block = Block::default()
             .title("Configuration")

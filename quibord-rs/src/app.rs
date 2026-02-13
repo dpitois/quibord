@@ -90,7 +90,7 @@ impl App {
                     Self::render_sandbox_mode(f, sandbox_mode, &theme);
                 }
                 AppMode::Config(config_screen) => {
-                    config_screen.render(f, f.size());
+                    config_screen.render(f, f.size(), &theme);
                 }
                 AppMode::Help(help_view) => {
                     help_view.render(f, f.size(), &theme);
@@ -861,9 +861,12 @@ impl App {
                     }
                 }
             }
-            AppMode::Config(config_screen) => match config_screen.handle_key_event(key) {
-                ConfigAction::Continue => {}
-                ConfigAction::BackToMenu => {
+            AppMode::Config(config_screen) => {
+                let action = config_screen.handle_key_event(key);
+                // Sync manager on every change to allow real-time preview (e.g. themes)
+                self.config_manager = config_screen.config_manager().clone();
+                
+                if let ConfigAction::BackToMenu = action {
                     let dashboard = Dashboard::new(&self.stats_manager, &self.lesson_manager);
                     self.current_mode = AppMode::Dashboard(dashboard);
                 }
