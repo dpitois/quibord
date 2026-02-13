@@ -28,18 +28,19 @@ A comprehensive implementation plan and project structure for `quibord-net`:
 - [x] Port `QwertyEngine` (typing validation, stats).
 - [x] Port `VimEngine` (Modes, basic motions, editing).
 - [x] Implement `TextObjectFinder` (iw, i", etc.).
-- [ ] Implement advanced Vim features: Visual Mode, Search (/), Command parsing (:), and Macros (q).
+- [x] Implement advanced Vim features: Visual Mode, Search (/), and Command parsing (:).
+- [x] Implement Vim Macros (q).
 - [x] Replicate WPM and accuracy formulas.
 
 ### 4. UI Layer (Spectre.Console)
 - [x] Design all main screens (Dashboard, Selection, Config, Stats).
 - [x] Implement `KeyboardWidget` with Heatmap support.
-- [ ] Add AZERTY overlay support to `KeyboardWidget`.
+- [x] Add AZERTY overlay support to `KeyboardWidget`.
 - [x] Create live `Qwerty` and `Vim` lesson displays.
-- [ ] Implement dynamic resizing warnings.
+- [x] Implement dynamic resizing warnings.
 
 ### 5. Final Polish
-- [ ] Refine `CombinedMode` hybrid input handling.
+- [x] Refine `CombinedMode` hybrid input handling.
 - [x] Port color themes and exit modal.
 - [x] Refine terminal cleanup.
 
@@ -48,9 +49,9 @@ A comprehensive implementation plan and project structure for `quibord-net`:
 - [x] .NET Solution builds and runs.
 - [x] Existing Rust TOML lessons are correctly parsed.
 - [x] Vim motions and text objects work accurately.
-- [ ] Visual selection and search function exactly like the Rust version.
+- [x] Visual selection and search function exactly like the Rust version.
 - [x] Statistics are persisted and visualized.
 
 ## 📝 Developer Notes
 
-**Status:** In Progress (Final Parity Phase). We are now porting the remaining "Power User" features from the Rust version to achieve 100% feature parity (excluding audio).
+**Status:** Completed (Feature Parity Achieved). The .NET 10 port is now at 100% feature parity with the Rust version (excluding audio). Modern C# features like Primary Constructors, Raw String Literals, and Collection Expressions were used throughout. Performance with Spectre.Console is excellent.

@@ -20,6 +20,7 @@ public class VimLessonEngine
     public int CurrentExerciseIndex { get; private set; }
     public VimEngine Vim { get; private set; }
     public bool IsComplete { get; private set; }
+    public uint CurrentKeystrokes { get; private set; }
     public Stopwatch Timer { get; private set; } = new();
     public bool StrictMode { get; set; }
 
@@ -40,6 +41,7 @@ public class VimLessonEngine
             Timer.Start();
         }
 
+        CurrentKeystrokes++;
         Vim.HandleInput(c);
         CheckCompletion();
 
@@ -52,6 +54,14 @@ public class VimLessonEngine
         }
 
         return VimActionResult.Continue;
+    }
+
+    public uint CalculateEfficiency()
+    {
+        if (!CurrentExercise.OptimalKeystrokes.HasValue || CurrentExercise.OptimalKeystrokes == 0) return 100;
+        if (CurrentKeystrokes == 0) return 0;
+        uint score = (uint)((double)CurrentExercise.OptimalKeystrokes.Value / CurrentKeystrokes * 100);
+        return Math.Min(100, score);
     }
 
     public void CheckCompletion()
@@ -110,6 +120,7 @@ public class VimLessonEngine
         var lines = exercise.Content.Replace("\r", "").Split('\n').ToList();
         Vim = new VimEngine(lines);
         IsComplete = false;
+        CurrentKeystrokes = 0;
         Timer.Reset();
     }
 }

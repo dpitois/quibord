@@ -8,7 +8,7 @@ namespace Quibord.Cli.Screens;
 
 public static class QwertyScreen
 {
-    public static IRenderable Create(ThemeColors theme, QwertyEngine engine)
+    public static IRenderable Create(ThemeColors theme, QwertyEngine engine, bool showAzerty = false)
     {
         var layout = new Layout("Root")
             .SplitRows(
@@ -34,7 +34,7 @@ public static class QwertyScreen
 
         var nextChar = engine.GetNextChar();
         var errorChars = engine.Errors.Select(e => e.Pressed).Distinct();
-        layout["Keyboard"].Update(new Align(new KeyboardWidget(theme, nextChar, errorChars), HorizontalAlignment.Center, VerticalAlignment.Middle));
+        layout["Keyboard"].Update(new Align(new KeyboardWidget(theme, nextChar, errorChars, showAzerty: showAzerty), HorizontalAlignment.Center, VerticalAlignment.Middle));
 
         layout["Stats"].Update(
             new Panel(

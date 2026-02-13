@@ -10,6 +10,14 @@ public enum VimMode
     Normal, Insert, Visual, VisualLine, Command, Search
 }
 
+public enum CommandResult
+{
+    None,
+    Quit,
+    Save,
+    Jump
+}
+
 public record EditorState(List<string> Content, int CursorLine, int CursorCol);
 
 public class VimEngine
@@ -23,8 +31,14 @@ public class VimEngine
     public string SearchBuffer { get; set; } = string.Empty;
     public string Clipboard { get; set; } = string.Empty;
     
+    public Dictionary<char, string> Registers { get; } = new();
+    public bool IsRecording => RecordingRegister.HasValue;
+    public char? RecordingRegister { get; private set; }
+    private string _currentMacro = string.Empty;
+
     public (int Line, int Col)? VisualStart { get; set; }
     public char? PendingCommand { get; set; }
+    public char? PendingMacroExecute { get; set; }
     public (char Operator, char Type)? PendingTextObject { get; set; }
     
     private readonly Stack<EditorState> _undoStack = new();
@@ -64,12 +78,34 @@ public class VimEngine
         }
     }
 
+    public CommandResult LastCommandResult { get; private set; } = CommandResult.None;
+
     public void HandleInput(char c)
     {
+        if (IsRecording && c == 'q')
+        {
+            Registers[RecordingRegister!.Value] = _currentMacro;
+            RecordingRegister = null;
+            _currentMacro = string.Empty;
+            return;
+        }
+
+        if (IsRecording)
+        {
+            _currentMacro += c;
+        }
+
+        HandleInputInternal(c);
+    }
+
+    private void HandleInputInternal(char c)
+    {
+        LastCommandResult = CommandResult.None;
         if (Mode == VimMode.Insert) HandleInsertInput(c);
         else if (Mode == VimMode.Normal) HandleNormalInput(c);
         else if (Mode == VimMode.Visual || Mode == VimMode.VisualLine) HandleVisualInput(c);
         else if (Mode == VimMode.Search) HandleSearchInput(c);
+        else if (Mode == VimMode.Command) HandleCommandInput(c);
     }
 
     private void HandleInsertInput(char c)
@@ -99,6 +135,17 @@ public class VimEngine
 
     private void HandleNormalInput(char c)
     {
+        if (PendingMacroExecute.HasValue)
+        {
+            char reg = c;
+            PendingMacroExecute = null;
+            if (Registers.TryGetValue(reg, out string? macro))
+            {
+                foreach (char mc in macro) HandleInput(mc);
+            }
+            return;
+        }
+
         if (PendingTextObject.HasValue) {
             HandleTextObject(PendingTextObject.Value.Operator, PendingTextObject.Value.Type, c);
             PendingTextObject = null; return;
@@ -130,14 +177,19 @@ public class VimEngine
             case 'd': PendingCommand = 'd'; break;
             case 'c': PendingCommand = 'c'; break;
             case 'y': PendingCommand = 'y'; break;
+            case 'p': Paste(); break;
             case 'v': Mode = VimMode.Visual; VisualStart = (CursorLine, CursorCol); break;
             case 'V': Mode = VimMode.VisualLine; VisualStart = (CursorLine, 0); break;
             case 'u': Undo(); break;
             case '\u0012': Redo(); break;
+            case 'g': PendingCommand = 'g'; break;
+            case 'G': CursorLine = Content.Count - 1; CursorCol = 0; break;
             case ':': Mode = VimMode.Command; CommandBuffer = ""; break;
             case '/': Mode = VimMode.Search; SearchBuffer = ""; break;
             case 'n': ExecuteSearch(forward: true); break;
             case 'N': ExecuteSearch(forward: false); break;
+            case 'q': if (!IsRecording) PendingCommand = 'q'; break;
+            case '@': PendingMacroExecute = '@'; break;
         }
     }
 
@@ -170,30 +222,46 @@ public class VimEngine
         if (!char.IsControl(c)) SearchBuffer += c;
     }
 
+    private void HandleCommandInput(char c)
+    {
+        if (c == '\u001b') { Mode = VimMode.Normal; CommandBuffer = ""; return; }
+        if (c == '\r' || c == '\n') { ExecuteCommand(); return; }
+        if (c == '\b' || c == (char)127) {
+            if (CommandBuffer.Length > 0) CommandBuffer = CommandBuffer[..^1];
+            else { Mode = VimMode.Normal; }
+            return;
+        }
+        if (!char.IsControl(c)) CommandBuffer += c;
+    }
+
+    private void ExecuteCommand()
+    {
+        string cmd = CommandBuffer.Trim();
+        Mode = VimMode.Normal;
+        CommandBuffer = "";
+
+        if (cmd == "q" || cmd == "quit") LastCommandResult = CommandResult.Quit;
+        else if (cmd == "w" || cmd == "write") LastCommandResult = CommandResult.Save;
+        else if (int.TryParse(cmd, out int lineNum))
+        {
+            CursorLine = Math.Clamp(lineNum - 1, 0, Content.Count - 1);
+            CursorCol = 0;
+            LastCommandResult = CommandResult.Jump;
+        }
+    }
+
     private void ExecuteSearch(bool forward)
     {
         if (string.IsNullOrEmpty(SearchBuffer)) return;
-        
         int startLine = CursorLine;
         int startCol = forward ? CursorCol + 1 : CursorCol - 1;
-
-        for (int i = 0; i < Content.Count; i++)
-        {
-            int lineIdx = forward 
-                ? (startLine + i) % Content.Count 
-                : (startLine - i + Content.Count) % Content.Count;
-            
+        for (int i = 0; i < Content.Count; i++) {
+            int lineIdx = forward ? (startLine + i) % Content.Count : (startLine - i + Content.Count) % Content.Count;
             string line = Content[lineIdx];
             int matchIdx = forward 
                 ? line.IndexOf(SearchBuffer, lineIdx == startLine ? Math.Min(startCol, line.Length) : 0, StringComparison.OrdinalIgnoreCase)
                 : line.LastIndexOf(SearchBuffer, lineIdx == startLine ? Math.Max(0, Math.Min(startCol, line.Length - 1)) : line.Length - 1, StringComparison.OrdinalIgnoreCase);
-
-            if (matchIdx != -1)
-            {
-                CursorLine = lineIdx;
-                CursorCol = matchIdx;
-                return;
-            }
+            if (matchIdx != -1) { CursorLine = lineIdx; CursorCol = matchIdx; return; }
         }
     }
 
@@ -236,9 +304,36 @@ public class VimEngine
         }
     }
 
+    private void Paste()
+    {
+        if (string.IsNullOrEmpty(Clipboard)) return;
+        SaveUndoState();
+        string line = Content[CursorLine];
+        Content[CursorLine] = line.Insert(CursorCol + 1, Clipboard);
+        CursorCol += Clipboard.Length;
+    }
+
     private void HandlePendingCommand(char pending, char motion)
     {
+        if (pending == 'q')
+        {
+            RecordingRegister = motion;
+            _currentMacro = string.Empty;
+            return;
+        }
+
+        if (pending == 'g')
+        {
+            if (motion == 'g')
+            {
+                CursorLine = 0;
+                CursorCol = 0;
+            }
+            return;
+        }
+
         SaveUndoState();
+        string line = Content[CursorLine];
         switch (pending) {
             case 'd':
                 if (motion == 'd') {
@@ -246,10 +341,30 @@ public class VimEngine
                     if (Content.Count == 0) Content.Add("");
                     CursorLine = Math.Min(CursorLine, Content.Count - 1); CursorCol = 0;
                 }
+                else if (motion == '$') {
+                    Clipboard = line[CursorCol..];
+                    Content[CursorLine] = line[..CursorCol];
+                    CursorCol = Math.Max(0, Content[CursorLine].Length - 1);
+                }
+                else if (motion == '0') {
+                    Clipboard = line[..CursorCol];
+                    Content[CursorLine] = line[CursorCol..];
+                    CursorCol = 0;
+                }
                 break;
             case 'c':
                 if (motion == 'c') {
                     Clipboard = Content[CursorLine]; Content[CursorLine] = "";
+                    CursorCol = 0; Mode = VimMode.Insert;
+                }
+                else if (motion == '$') {
+                    Clipboard = line[CursorCol..];
+                    Content[CursorLine] = line[..CursorCol];
+                    Mode = VimMode.Insert;
+                }
+                else if (motion == '0') {
+                    Clipboard = line[..CursorCol];
+                    Content[CursorLine] = line[CursorCol..];
                     CursorCol = 0; Mode = VimMode.Insert;
                 }
                 break;

@@ -66,6 +66,20 @@ class Program
             while (state != AppState.Quit)
             {
                 var theme = Themes.GetTheme(configManager.Config.Theme);
+                
+                if (AnsiConsole.Console.Profile.Width < 80 || AnsiConsole.Console.Profile.Height < 24)
+                {
+                    AnsiConsole.Clear();
+                    AnsiConsole.Write(new Align(
+                        new Panel(new Text($"Terminal too small! ({AnsiConsole.Console.Profile.Width}x{AnsiConsole.Console.Profile.Height})\nMinimum size: 80x24\nPlease resize your terminal to continue.", theme.GetStyle("error")).Centered())
+                            .BorderColor(theme.Error).RoundedBorder().Header(" Warning "),
+                        HorizontalAlignment.Center, VerticalAlignment.Middle
+                    ));
+                    Thread.Sleep(100);
+                    if (Console.KeyAvailable) Console.ReadKey(true);
+                    continue;
+                }
+
                 Render(state, theme, configManager.Config, statsManager, selectedCard, currentLessons, selectedLessonIndex, selectedConfigOption, configEditMode, showQuitConfirmation, qwertyEngine, vimEngine, vimLessonEngine);
 
                 var key = Console.ReadKey(true);
@@ -139,7 +153,7 @@ class Program
         {
             AppState.Dashboard => DashboardScreen.Create(theme, selectedCard),
             AppState.LessonSelection => LessonSelectionScreen.Create(theme, lessons, lessonIndex),
-            AppState.Qwerty => qwertyEngine != null ? QwertyScreen.Create(theme, qwertyEngine) : new Text("Error: No engine"),
+            AppState.Qwerty => qwertyEngine != null ? QwertyScreen.Create(theme, qwertyEngine, config.ShowAzertyOverlay) : new Text("Error: No engine"),
             AppState.VimEditor => vimEngine != null ? VimScreen.Create(theme, vimEngine, "Sandbox Mode") : new Text("Error: No engine"),
             AppState.VimLesson => vimLessonEngine != null ? VimLessonScreen.Create(theme, vimLessonEngine, config.ShowCheatsheet) : new Text("Error: No engine"),
             AppState.Config => ConfigScreen.Create(theme, config, configOption, editMode),
@@ -262,7 +276,7 @@ class Program
             {
                 if (!newVimLessonEngine.NextExercise()) newState = AppState.LessonSelection;
             }
-            else if (key.Key == ConsoleKey.R && newVimLessonEngine.IsComplete)
+            else if (key.Modifiers.HasFlag(ConsoleModifiers.Control) && key.Key == ConsoleKey.R)
             {
                 newVimLessonEngine.ResetCurrentExercise();
             }
@@ -272,6 +286,9 @@ class Program
                 else if (key.Key == ConsoleKey.Enter) newVimLessonEngine.HandleInput('\n');
                 else if (key.Key == ConsoleKey.Escape) newVimLessonEngine.HandleInput('\u001b');
                 else if (!char.IsControl(c) || c == '\u001b') newVimLessonEngine.HandleInput(c);
+
+                if (newVimLessonEngine.Vim.LastCommandResult == CommandResult.Quit)
+                    newState = AppState.LessonSelection;
             }
         }
         else if (currentState == AppState.VimEditor && newVimEngine != null)
@@ -284,6 +301,9 @@ class Program
                 else if (key.Key == ConsoleKey.Enter) newVimEngine.HandleInput('\n');
                 else if (key.Key == ConsoleKey.Escape) newVimEngine.HandleInput('\u001b');
                 else if (!char.IsControl(c) || c == '\u001b') newVimEngine.HandleInput(c);
+
+                if (newVimEngine.LastCommandResult == CommandResult.Quit)
+                    newState = AppState.Dashboard;
             }
         }
         else if (currentState == AppState.Config)

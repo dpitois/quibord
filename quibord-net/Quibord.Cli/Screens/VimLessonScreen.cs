@@ -14,7 +14,7 @@ public static class VimLessonScreen
             .SplitRows(
                 new Layout("Top").Size(3),
                 new Layout("Middle"),
-                new Layout("StatusBar").Size(1)
+                new Layout("StatusBar").Size(2)
             );
 
         root["Top"].Update(
@@ -64,13 +64,23 @@ public static class VimLessonScreen
         else
         {
             string modeStr = v.Mode.ToString().ToUpper();
+            string recordingStr = v.IsRecording ? $"recording @{v.RecordingRegister}" : "";
             string posStr = $"LN {v.CursorLine + 1}, COL {v.CursorCol + 1}";
-            string footerText = engine.IsComplete ? "[Enter] Next Exercise | [R] Retry" : "[Esc] Menu";
+            string footerText = engine.IsComplete ? "[Enter] Next Exercise | [Ctrl+R] Retry" : "[Esc] Menu | [Ctrl+R] Retry";
             
+            string statsStr = $"Keys: {engine.CurrentKeystrokes}";
+            if (engine.CurrentExercise.OptimalKeystrokes.HasValue)
+            {
+                statsStr += $" | Efficiency: {engine.CalculateEfficiency()}%";
+            }
+
             var grid = new Grid().AddColumns(3);
             grid.AddRow(
-                new Text($"-- {modeStr} --", GetModeStyle(v.Mode, theme)),
-                new Text(footerText, theme.GetStyle("secondary")).Centered(),
+                new Text($"-- {modeStr} -- {recordingStr}", GetModeStyle(v.Mode, theme)),
+                new Rows(
+                    new Text(footerText, theme.GetStyle("secondary")).Centered(),
+                    new Text(statsStr, theme.GetStyle("accent")).Centered()
+                ),
                 new Text(posStr, theme.GetStyle("secondary")).RightJustified()
             );
             statusBarContent = grid;

@@ -37,11 +37,12 @@ public static class VimScreen
         {
             string modeStr = engine.Mode.ToString().ToUpper();
             string posStr = $"LN {engine.CursorLine + 1}, COL {engine.CursorCol + 1}";
+            string recordingStr = engine.IsRecording ? $"recording @{engine.RecordingRegister}" : "";
             string pendingStr = engine.PendingCommand.HasValue ? $" -- {engine.PendingCommand} --" : "";
             
             var grid = new Grid().AddColumns(3);
             grid.AddRow(
-                new Text($"-- {modeStr} --", GetModeStyle(engine.Mode, theme)),
+                new Text($"-- {modeStr} -- {recordingStr}", GetModeStyle(engine.Mode, theme)),
                 new Text(pendingStr, theme.GetStyle("warning")),
                 new Text(posStr, theme.GetStyle("secondary")).RightJustified()
             );
