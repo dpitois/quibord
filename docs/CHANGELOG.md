@@ -5,125 +5,54 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
-
-### Changed
-- Project renamed from "AZERTY → QWERTY + Vim Trainer" to **Quibord**.
-- Binary renamed to `quibord-rs`.
-- Configuration directory moved to `quibord-rs`.
-
-## [0.1.0] - 2024-XX-XX
+## [1.0.0] - 2026-02-13
 
 ### Added
-- Initial release of Quibord (formerly AZERTY → QWERTY + Vim Trainer)
-- **QWERTY Training Module**
-  - Progressive typing lessons (10 levels)
-  - Home row, top row, bottom row exercises
-  - Problematic keys practice (A↔Q, Z↔W, M)
-  - Code snippet typing exercises
-  - Real-time WPM calculation
-  - Accuracy tracking per exercise
-  - Visual keyboard overlay with error highlighting
-  
-- **Vim Training Module**
-  - 20 progressive Vim lessons
-  - Navigation commands (hjkl, w, b, e, gg, G)
-  - Editing commands (i, a, o, x, dd, dw, ciw)
-  - Text objects (iw, i", i', i{, i()
-  - Visual mode (v, V, Ctrl+v)
-  - Search and replace (/pattern, :s)
-  - Macros recording and playback
-  - Interactive Vim environment with state visualization
-  - Vim cheat sheet overlay
+- **Full Lesson Curriculum**
+  - Expanded QWERTY training to 10 progressive levels.
+  - Expanded Vim training to 20 comprehensive levels covering navigation, editing, text objects, and advanced features.
+- **Strict Mode & Cheat Detection**
+  - Option to block arrow keys and mouse events in Vim modes to force learning of hjkl motions.
+  - Visual and audio feedback when non-Vim navigation is attempted in strict mode.
+- **Mechanical Sound Feedback**
+  - Authentic mechanical keyboard click sounds for improved immersion.
+  - Error and success sound effects.
+  - Toggle sound in configuration screen.
+- **Combined Training Mode**
+  - New mode featuring split-screen refactoring challenges.
+  - Mixes QWERTY speed training with Vim efficiency goals.
+- **Improved UI & Dashboard**
+  - Redesigned main menu with preview panels for each training track.
+  - Realistic keyboard widget with accurate key positioning.
+  - Advanced statistics visuals and progress tracking.
 
-- **Sandbox Mode**
-  - Free practice with custom text files
-  - Built-in code samples in multiple languages
-  - Vim command practice on real code
-  - Session persistence
-  - Statistics tracking in sandbox
+### Fixed
+- Fixed UI corruption on Linux by redirecting library logs (ALSA) to a log file.
+- Fixed TOML parsing issues with special characters in lesson definitions.
+- Improved cross-platform compatibility for Windows, macOS, and Linux.
 
-- **Statistics System**
-  - Persistent storage of all training sessions
-  - WPM history tracking
-  - Accuracy trends over time
-  - Error heatmap visualization
-  - Daily streak counter
-  - Lesson completion progress
-  - Best scores per lesson
-  - Session history with detailed stats
+## [0.2.0] - 2026-02-10
 
-- **User Interface**
-  - Terminal-based TUI using Ratatui
-  - Multiple color themes (Dracula, Gruvbox, Nord, Monokai, Solarized)
-  - Animated progress indicators
-  - Toast notifications
-  - Confirmation dialogs
-  - Responsive layout (80x24 minimum)
-  - Keyboard visualization widget
-  - Real-time typing feedback
+### Added
+- **New Dashboard Redesign**
+  - Categorized training tracks (QWERTY, Vim, Combined).
+  - Quick-glance progress indicators.
+- **Realistic Keyboard Widget**
+  - Enhanced visual representation of the QWERTY layout.
+- **Advanced Stats System**
+  - Detailed performance metrics and error heatmaps.
 
-- **Configuration System**
-  - TOML-based configuration files
-  - Theme selection
-  - Keyboard overlay customization
-  - Target WPM and accuracy settings
-  - Customizable keybindings
-  - Platform-specific config directories
-  - In-app configuration editor
+### Changed
+- Refactored lesson management to support independent track levels.
 
-- **Terminal Support**
-  - Cross-platform terminal handling (Linux, macOS, Windows)
-  - Raw mode input processing
-  - Unicode support
-  - Alternate screen buffer
-  - Mouse support (optional)
-  - Terminal resize handling
+## [0.1.0] - 2026-02-01
 
-- **Lessons System**
-  - TOML-based lesson definitions
-  - Multiple exercise types (typing, vim)
-  - Progressive difficulty
-  - Target WPM per exercise
-  - Success criteria configuration
-  - Lesson selection interface
-  - Progress tracking per lesson
-
-- **Documentation**
-  - Comprehensive README
-  - User Guide with detailed instructions
-  - Contributing guidelines
-  - Architecture specifications
-  - Iteration-based development documentation
-  - Code documentation and comments
-
-### Technical Details
-
-- **Stack**: Rust 2021 Edition
-- **Key Dependencies**:
-  - `ratatui` 0.24 - Terminal UI framework
-  - `crossterm` 0.27 - Cross-platform terminal manipulation
-  - `serde` 1.0 - Serialization
-  - `chrono` 0.4 - Date/time handling
-  - `anyhow` 1.0 - Error handling
-  - `directories` 5.0 - Platform directories
-  - `unicode-width` 0.1 - Unicode width calculation
-  - `uuid` 1.0 - Unique identifiers
-
-- **Architecture**:
-  - Modular design with separate modes
-  - Event-driven architecture
-  - State management per mode
-  - Cached widgets for performance
-  - Platform-agnostic path handling
-
-### Known Issues
-- None reported for initial release
-
-### Security
-- Safe Rust code with no unsafe blocks in application logic
-- No network connectivity
-- Local-only data storage
+### Added
+- Initial release of Quibord.
+- Basic QWERTY training module.
+- Basic Vim navigation and editing support.
+- Sandbox mode for free practice.
+- persistent statistics and basic configuration.
 
 ---
 

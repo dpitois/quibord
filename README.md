@@ -4,7 +4,7 @@
 
 [![Rust](https://img.shields.io/badge/rust-1.70+-orange.svg)](https://www.rust-lang.org)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.1.0-green.svg)](docs/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.0-green.svg)](docs/CHANGELOG.md)
 
 ---
 
@@ -18,12 +18,14 @@ Quibord vous accompagne dans ces **deux transitions en parallèle**, de manière
 
 ## ✨ Fonctionnalités clés
 
-- **🎹 20 leçons structurées** : 2 niveaux QWERTY + 18 niveaux Vim
+- **🎹 30 leçons structurées** : 10 niveaux QWERTY + 20 niveaux Vim
 - **🖥️ Clavier visuel interactif** : Affichage temps réel des touches et erreurs
 - **📊 Statistiques détaillées** : WPM, précision, heatmap des erreurs, streaks
-- **⚡ Mode combiné** : Entraînement QWERTY + Vim en même temps
+- **⚡ Mode combiné** : Défis de refactorisation mélangeant QWERTY et Vim
+- **🚫 Strict Mode** : Force l'utilisation des touches hjkl en bloquant les flèches et la souris
+- **🔊 Retour sonore mécanique** : Sons de clics de clavier configurables
 - **🏖️ Sandbox** : Pratique libre avec vos propres fichiers
-- **🎨 Thèmes multiples** : Dracula, Gruvbox, Nord...
+- **🎨 Thèmes multiples** : Dracula, Gruvbox, Nord, Monokai, Solarized...
 - **🖥️ Cross-platform** : Linux, macOS, Windows
 
 ---
@@ -75,7 +77,7 @@ Téléchargez les binaires depuis [Releases](../../releases) (bientôt disponibl
 - **[📝 Changelog](docs/CHANGELOG.md)** - Historique des versions
 - **[🤝 Contribuer](docs/CONTRIBUTING.md)** - Guide de contribution
 - **[🏗️ SPECS.md](SPECS.md)** - Architecture et spécifications techniques
-- **[📋 Itérations](iterations/)** - 15 itérations de développement détaillées
+- **[📋 Itérations](iterations/)** - 25 itérations de développement détaillées
 - **[⚙️ AGENTS.md](AGENTS.md)** - Guidelines de code et commandes
 
 ---
@@ -134,14 +136,16 @@ quibord/
 ## 🎮 Modes d'entraînement
 
 ### QWERTY Training
-- **Niveau 1** : Home row (ASDF JKL;)
-- **Niveau 2** : Home row + touches de base
+- **Niveaux 1-3** : Home row, Top row, Bottom row
+- **Niveau 4** : Nombres et symboles
+- **Niveau 5** : Touches problématiques (A↔Q, Z↔W, M)
+- **Niveaux 6-10** : Mots français et snippets de code
 
 ### Vim Training
-- **Niveaux 1-5** : Navigation (hjkl, w, b, e, gg, G)
-- **Niveaux 6-10** : Édition (i, d, c, y, p, u)
-- **Niveaux 11-15** : Text objects (iw, i", i{)
-- **Niveaux 16-18** : Avancé (/search, :s, macros)
+- **Niveaux 1-5** : Navigation complète (hjkl, mots, lignes, écran, fichier)
+- **Niveaux 6-10** : Édition basique (modes d'insertion, suppression, changement)
+- **Niveaux 11-15** : Objets textuels (iw, i", i(, i{, it)
+- **Niveaux 16-20** : Avancé (recherche, substitution, macros, mode visuel)
 
 ### Sandbox Mode
 - Pratique libre avec vos propres fichiers
@@ -154,21 +158,9 @@ quibord/
 
 ### ✅ Itérations Complétées
 
-- [x] **Itération 1** : Initialisation du projet
-- [x] **Itération 2** : Gestion du terminal
-- [x] **Itération 3** : Intégration Ratatui
-- [x] **Itération 4** : Widget clavier visuel
-- [x] **Itération 5** : Structure des leçons
-- [x] **Itération 6** : Mode QWERTY basique
-- [x] **Itération 7** : Système de statistiques
-- [x] **Itération 8** : Vim navigation
-- [x] **Itération 9** : Vim édition
-- [x] **Itération 10** : Vim text objects
-- [x] **Itération 11** : Vim avancé
-- [x] **Itération 12** : Sandbox mode
-- [x] **Itération 13** : Configuration
-- [x] **Itération 14** : Tests et polish
-- [x] **Itération 15** : Release et documentation
+- [x] **Itération 1-15** : Fondation, UI, Statistiques, Vim de base, Sandbox, Configuration.
+- [x] **Itération 16-20** : Refonte du Dashboard, Clavier réaliste, Raffinement des leçons.
+- [x] **Itération 21-25** : Mode Combiné, Sons mécaniques, Curriculum complet (30 leçons), Mode Strict.
 
 ---
 
@@ -177,6 +169,7 @@ quibord/
 - **Rust** 2021
 - **Ratatui** : Framework TUI
 - **Crossterm** : Gestion du terminal
+- **Rodio** : Gestion de l'audio
 - **Serde** : Sérialisation
 - **TOML** : Configuration et leçons
 
@@ -185,27 +178,6 @@ quibord/
 ## 🤝 Contribution
 
 Les contributions sont les bienvenues ! Consultez [CONTRIBUTING.md](docs/CONTRIBUTING.md) pour les guidelines.
-
-### Workflow rapide
-
-```bash
-# 1. Fork et clone
-git clone https://github.com/YOUR_USERNAME/azerty-trainer.git
-
-# 2. Build et test
-cd azerty-trainer/azerty-to-qwerty-tui
-cargo build
-cargo test
-
-# 3. Créer une branche
-git checkout -b feature/ma-feature
-
-# 4. Commiter et pousser
-git commit -m "feat: ajout de ma feature"
-git push origin feature/ma-feature
-
-# 5. Créer une Pull Request
-```
 
 ---
 
@@ -219,7 +191,7 @@ Ce projet est sous licence MIT - voir le fichier [LICENSE](LICENSE) pour plus de
 
 - Construit avec [Ratatui](https://github.com/ratatui-org/ratatui)
 - Inspiré par [TypeRacer](https://play.typeracer.com/) et [keybr](https://www.keybr.com/)
-- Leçons Vim basées sur [Vim Adventures](https://vim-adventures.com/)
+- Leçons Vim inspirées par le `vimtutor` et [Vim Adventures](https://vim-adventures.com/)
 
 ---
 
