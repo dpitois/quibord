@@ -15,6 +15,7 @@ pub struct CombinedMode {
     pub completed: bool,
     pub start_time: Option<Instant>,
     pub last_command: Option<String>,
+    pub strict_mode: bool,
 }
 
 #[derive(Debug, PartialEq)]
@@ -23,10 +24,15 @@ pub enum CombinedAction {
     ExerciseComplete,
     LessonComplete,
     BackToMenu,
+    CheatDetected,
 }
 
 impl CombinedMode {
     pub fn new(lesson: Lesson) -> Self {
+        Self::with_strict_mode(lesson, false)
+    }
+
+    pub fn with_strict_mode(lesson: Lesson, strict_mode: bool) -> Self {
         let exercise = &lesson.exercises[0];
         let content = Self::parse_content(&exercise.content);
         let target_content = Self::parse_content(exercise.expected_final_content.as_deref().unwrap_or(""));
@@ -43,6 +49,7 @@ impl CombinedMode {
             completed: false,
             start_time: None,
             last_command: None,
+            strict_mode,
         }
     }
 
@@ -59,6 +66,17 @@ impl CombinedMode {
 
         if key.kind != KeyEventKind::Press {
             return CombinedAction::Continue;
+        }
+
+        // Check for strict mode violations (arrow keys)
+        if self.strict_mode {
+            match key.code {
+                KeyCode::Up | KeyCode::Down | KeyCode::Left | KeyCode::Right |
+                KeyCode::PageUp | KeyCode::PageDown | KeyCode::Home | KeyCode::End => {
+                    return CombinedAction::CheatDetected;
+                }
+                _ => {}
+            }
         }
 
         if self.start_time.is_none() {

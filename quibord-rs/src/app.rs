@@ -29,6 +29,7 @@ pub struct App {
     config_manager: ConfigManager,
     audio_manager: AudioManager,
     current_mode: AppMode,
+    last_cheat_detected: Option<std::time::Instant>,
 }
 
 pub enum AppMode {
@@ -68,6 +69,7 @@ impl App {
             config_manager,
             audio_manager,
             current_mode: AppMode::Dashboard(dashboard),
+            last_cheat_detected: None,
         })
     }
 
@@ -89,16 +91,16 @@ impl App {
                     Self::render_qwerty_mode(f, qwerty_mode, &theme);
                 }
                 AppMode::Vim(vim_mode) => {
-                    Self::render_vim_mode(f, vim_mode, &theme);
+                    Self::render_vim_mode(f, vim_mode, &theme, self.last_cheat_detected);
                 }
                 AppMode::Combined(combined_mode) => {
-                    Self::render_combined_mode(f, combined_mode, &theme);
+                    Self::render_combined_mode(f, combined_mode, &theme, self.last_cheat_detected);
                 }
                 AppMode::Stats(stats_view) => {
                     Self::render_stats_view(f, stats_view, &theme);
                 }
                 AppMode::Sandbox(sandbox_mode) => {
-                    Self::render_sandbox_mode(f, sandbox_mode, &theme);
+                    Self::render_sandbox_mode(f, sandbox_mode, &theme, self.last_cheat_detected);
                 }
                 AppMode::Config(config_screen) => {
                     config_screen.render(f, f.size(), &theme);
@@ -108,8 +110,25 @@ impl App {
                 }
             })?;
 
-            if let Event::Key(key) = event::read()? {
-                self.handle_key_event(key)?;
+            match event::read()? {
+                Event::Key(key) => {
+                    self.handle_key_event(key)?;
+                }
+                Event::Mouse(mouse) => {
+                    // Block mouse clicks/drags in Vim modes if strict_mode is enabled
+                    let strict_mode = self.config_manager.get_config().vim.strict_mode;
+                    if strict_mode {
+                        let is_vim_mode = matches!(
+                            self.current_mode,
+                            AppMode::Vim(_) | AppMode::Combined(_) | AppMode::Sandbox(_)
+                        );
+                        if is_vim_mode && matches!(mouse.kind, crossterm::event::MouseEventKind::Down(_) | crossterm::event::MouseEventKind::Drag(_)) {
+                            self.audio_manager.play(SoundType::Error);
+                            self.last_cheat_detected = Some(std::time::Instant::now());
+                        }
+                    }
+                }
+                _ => {}
             }
         }
         Ok(())
@@ -370,7 +389,12 @@ impl App {
         frame.render_widget(footer, main_layout[6]);
     }
 
-    fn render_vim_mode(frame: &mut ratatui::Frame, vim_mode: &VimLessonMode, theme: &ThemeColors) {
+    fn render_vim_mode(
+        frame: &mut ratatui::Frame,
+        vim_mode: &VimLessonMode,
+        theme: &ThemeColors,
+        last_cheat_detected: Option<std::time::Instant>,
+    ) {
         use ratatui::layout::{Alignment, Constraint, Direction, Layout};
         use ratatui::widgets::{Block, Borders, Paragraph};
 
@@ -502,8 +526,8 @@ impl App {
         let command_buffer = &vim_mode.vim_state().command_buffer;
         let search_buffer = &vim_mode.vim_state().search_state.pattern;
         
-        let footer_text: String = if vim_mode.is_completed() {
-            "Exercise complete! [Enter]: Next | [Esc]: Menu".to_string()
+        let mut footer_text = if vim_mode.is_completed() {
+            Line::from("Exercise complete! [Enter]: Next | [Esc]: Menu")
         } else {
             match vim_mode.vim_state().mode {
                 crate::models::vim_state::VimMode::Normal => {
@@ -512,22 +536,31 @@ impl App {
                     } else {
                         command_buffer
                     };
-                    format!("NORMAL | Command: {} | [Esc]: Menu", cmd)
+                    Line::from(format!("NORMAL | Command: {} | [Esc]: Menu", cmd))
                 }
                 crate::models::vim_state::VimMode::Insert => {
-                    "INSERT | Type to insert | [Esc]: Normal".to_string()
+                    Line::from("INSERT | Type to insert | [Esc]: Normal")
                 }
                 crate::models::vim_state::VimMode::Visual => {
-                    "VISUAL | Select text | [Esc]: Normal".to_string()
+                    Line::from("VISUAL | Select text | [Esc]: Normal")
                 }
                 crate::models::vim_state::VimMode::Command => {
-                    format!("COMMAND | :{} | [Enter]: Execute | [Esc]: Cancel", command_buffer)
+                    Line::from(format!("COMMAND | :{} | [Enter]: Execute | [Esc]: Cancel", command_buffer))
                 }
                 crate::models::vim_state::VimMode::Search => {
-                    format!("SEARCH | /{} | [Enter]: Search | [Esc]: Cancel", search_buffer)
+                    Line::from(format!("SEARCH | /{} | [Enter]: Search | [Esc]: Cancel", search_buffer))
                 }
             }
         };
+
+        if let Some(last_cheat) = last_cheat_detected {
+            if last_cheat.elapsed().as_secs() < 2 {
+                footer_text = Line::from(vec![
+                    Span::styled("STRICT MODE: ", Style::default().fg(theme.error).bold()),
+                    Span::styled("Use hjkl to navigate!", Style::default().fg(theme.error)),
+                ]);
+            }
+        }
 
         let footer = Paragraph::new(footer_text).alignment(Alignment::Center).block(
             Block::default()
@@ -541,6 +574,7 @@ impl App {
         frame: &mut ratatui::Frame,
         combined_mode: &CombinedMode,
         theme: &ThemeColors,
+        last_cheat_detected: Option<std::time::Instant>,
     ) {
         use ratatui::layout::{Alignment, Constraint, Direction, Layout};
         use ratatui::widgets::{Block, Borders, Paragraph};
@@ -657,13 +691,22 @@ impl App {
         frame.render_widget(stats_para, main_layout[3]);
 
         // 5. Footer
-        let footer_text = if combined_mode.completed {
-            "Challenge complete! [Enter]: Next | [Esc]: Menu"
+        let mut footer_content = if combined_mode.completed {
+            Line::from("Challenge complete! [Enter]: Next | [Esc]: Menu")
         } else {
-            "Use Vim commands to refactor | [Esc]: Menu"
+            Line::from("Use Vim commands to refactor | [Esc]: Menu")
         };
 
-        let footer = Paragraph::new(footer_text).alignment(Alignment::Center).block(
+        if let Some(last_cheat) = last_cheat_detected {
+            if last_cheat.elapsed().as_secs() < 2 {
+                footer_content = Line::from(vec![
+                    Span::styled("STRICT MODE: ", Style::default().fg(theme.error).bold()),
+                    Span::styled("Use hjkl to navigate!", Style::default().fg(theme.error)),
+                ]);
+            }
+        }
+
+        let footer = Paragraph::new(footer_content).alignment(Alignment::Center).block(
             Block::default()
                 .borders(Borders::ALL)
                 .style(Style::default().fg(theme.foreground)),
@@ -675,6 +718,7 @@ impl App {
         frame: &mut ratatui::Frame,
         sandbox_mode: &SandboxMode,
         theme: &ThemeColors,
+        last_cheat_detected: Option<std::time::Instant>,
     ) {
         use ratatui::layout::{Constraint, Direction, Layout};
         use ratatui::widgets::{Block, Borders, Clear, List, ListItem, Paragraph};
@@ -787,31 +831,40 @@ impl App {
         frame.render_widget(stats, main_layout[2]);
 
         // Footer with mode-specific help and messages
-        let footer_text = if let Some(msg) = sandbox_mode.get_message() {
-            msg.to_string()
+        let mut footer_content = if let Some(msg) = sandbox_mode.get_message() {
+            Line::from(msg.to_string())
         } else {
             match sandbox_mode.vim_state().mode {
                 crate::models::vim_state::VimMode::Normal => {
-                    "hjkl: navigate | i: insert | ::command | /:search | q/@:macro".to_string()
+                    Line::from("hjkl: navigate | i: insert | ::command | /:search | q/@:macro")
                 }
                 crate::models::vim_state::VimMode::Insert => {
-                    "Type to insert | Esc: normal mode".to_string()
+                    Line::from("Type to insert | Esc: normal mode")
                 }
                 crate::models::vim_state::VimMode::Visual => {
-                    "Visual mode | Esc: normal | d:delete | y:yank".to_string()
+                    Line::from("Visual mode | Esc: normal | d:delete | y:yank")
                 }
                 crate::models::vim_state::VimMode::Command => {
                     let cmd = &sandbox_mode.vim_state().command_buffer;
-                    format!(":{} | Enter: execute | Esc: cancel", cmd)
+                    Line::from(format!(":{} | Enter: execute | Esc: cancel", cmd))
                 }
                 crate::models::vim_state::VimMode::Search => {
                     let pattern = &sandbox_mode.vim_state().search_state.pattern;
-                    format!("/{} | Enter: search | Esc: cancel", pattern)
+                    Line::from(format!("/{} | Enter: search | Esc: cancel", pattern))
                 }
             }
         };
 
-        let footer = Paragraph::new(footer_text).block(
+        if let Some(last_cheat) = last_cheat_detected {
+            if last_cheat.elapsed().as_secs() < 2 {
+                footer_content = Line::from(vec![
+                    Span::styled("STRICT MODE: ", Style::default().fg(theme.error).bold()),
+                    Span::styled("Use hjkl to navigate!", Style::default().fg(theme.error)),
+                ]);
+            }
+        }
+
+        let footer = Paragraph::new(footer_content).block(
             Block::default()
                 .borders(Borders::ALL)
                 .style(Style::default().fg(theme.foreground)),
@@ -868,7 +921,8 @@ impl App {
                     self.current_mode = AppMode::LessonSelection(LessonSelection::new(lessons));
                 }
                 KeyCode::Char('4') | KeyCode::Char('f') => {
-                    if let Ok(sandbox) = SandboxMode::new() {
+                    let strict_mode = self.config_manager.get_config().vim.strict_mode;
+                    if let Ok(sandbox) = SandboxMode::with_strict_mode(strict_mode) {
                         self.current_mode = AppMode::Sandbox(sandbox);
                     }
                 }
@@ -943,12 +997,14 @@ impl App {
                                 | LessonCategory::VimEditing
                                 | LessonCategory::VimTextObjects
                                 | LessonCategory::VimAdvanced => {
+                                    let strict_mode = self.config_manager.get_config().vim.strict_mode;
                                     self.current_mode =
-                                        AppMode::Vim(VimLessonMode::new(lesson_clone));
+                                        AppMode::Vim(VimLessonMode::with_strict_mode(lesson_clone, strict_mode));
                                 }
                                 LessonCategory::Combined => {
+                                    let strict_mode = self.config_manager.get_config().vim.strict_mode;
                                     self.current_mode =
-                                        AppMode::Combined(CombinedMode::new(lesson_clone));
+                                        AppMode::Combined(CombinedMode::with_strict_mode(lesson_clone, strict_mode));
                                 }
                                 _ => {
                                     self.current_mode =
@@ -1036,6 +1092,10 @@ impl App {
                     VimAction::Continue => {
                         self.audio_manager.play(SoundType::Click);
                     }
+                    VimAction::CheatDetected => {
+                        self.audio_manager.play(SoundType::Error);
+                        self.last_cheat_detected = Some(std::time::Instant::now());
+                    }
                     VimAction::ExerciseComplete => {
                         self.audio_manager.play(SoundType::Success);
                     }
@@ -1090,6 +1150,10 @@ impl App {
                     CombinedAction::Continue => {
                         self.audio_manager.play(SoundType::Click);
                     }
+                    CombinedAction::CheatDetected => {
+                        self.audio_manager.play(SoundType::Error);
+                        self.last_cheat_detected = Some(std::time::Instant::now());
+                    }
                     CombinedAction::ExerciseComplete => {
                         self.audio_manager.play(SoundType::Success);
                     }
@@ -1142,6 +1206,10 @@ impl App {
                                 self.current_mode = AppMode::Dashboard(dashboard);
                             }
                         }
+                    }
+                    SandboxAction::CheatDetected => {
+                        self.audio_manager.play(SoundType::Error);
+                        self.last_cheat_detected = Some(std::time::Instant::now());
                     }
                     SandboxAction::BackToMenu => {
                         let dashboard = Dashboard::new(&self.stats_manager, &self.lesson_manager);

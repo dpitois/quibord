@@ -16,6 +16,7 @@ pub enum SandboxAction {
     OpenFileDialog,
     SaveFile,
     ToggleModified,
+    CheatDetected,
 }
 
 pub struct SandboxMode {
@@ -30,11 +31,16 @@ pub struct SandboxMode {
     macro_pending_register: Option<char>,
     message: Option<String>,
     message_time: Option<std::time::Instant>,
+    strict_mode: bool,
 }
 
 #[allow(dead_code)]
 impl SandboxMode {
     pub fn new() -> anyhow::Result<Self> {
+        Self::with_strict_mode(false)
+    }
+
+    pub fn with_strict_mode(strict_mode: bool) -> anyhow::Result<Self> {
         let mut vim_stats = VimCommandStats::new();
         vim_stats.record_mode_switch(VimMode::Normal);
 
@@ -50,6 +56,7 @@ impl SandboxMode {
             macro_pending_register: None,
             message: None,
             message_time: None,
+            strict_mode,
         })
     }
 
@@ -132,6 +139,17 @@ impl SandboxMode {
         // Sous Windows, ignorer les événements Repeat et Release pour éviter les doubles déclenchements
         if key.kind != KeyEventKind::Press {
             return SandboxAction::Continue;
+        }
+
+        // Check for strict mode violations (arrow keys)
+        if self.strict_mode {
+            match key.code {
+                KeyCode::Up | KeyCode::Down | KeyCode::Left | KeyCode::Right |
+                KeyCode::PageUp | KeyCode::PageDown | KeyCode::Home | KeyCode::End => {
+                    return SandboxAction::CheatDetected;
+                }
+                _ => {}
+            }
         }
 
         match key.code {

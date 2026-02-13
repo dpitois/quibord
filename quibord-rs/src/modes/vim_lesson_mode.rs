@@ -15,6 +15,7 @@ pub struct VimLessonMode {
     start_time: Option<Instant>,
     commands_used: Vec<String>,
     macro_pending_register: Option<char>, // Waiting for register after 'q' or '@'
+    strict_mode: bool,
 }
 
 #[derive(Debug, PartialEq)]
@@ -23,11 +24,16 @@ pub enum VimAction {
     ExerciseComplete,
     LessonComplete,
     BackToMenu,
+    CheatDetected,
 }
 
 #[allow(dead_code)]
 impl VimLessonMode {
     pub fn new(lesson: Lesson) -> Self {
+        Self::with_strict_mode(lesson, false)
+    }
+
+    pub fn with_strict_mode(lesson: Lesson, strict_mode: bool) -> Self {
         let content = Self::parse_content(&lesson.exercises[0].content);
         let target = Self::parse_target(&lesson.exercises[0]);
 
@@ -41,6 +47,7 @@ impl VimLessonMode {
             start_time: None,
             commands_used: Vec::new(),
             macro_pending_register: None,
+            strict_mode,
         }
     }
 
@@ -173,6 +180,17 @@ impl VimLessonMode {
         // Sous Windows, ignorer les événements Repeat et Release pour éviter les doubles déclenchements
         if key.kind != KeyEventKind::Press {
             return VimAction::Continue;
+        }
+
+        // Check for strict mode violations (arrow keys)
+        if self.strict_mode {
+            match key.code {
+                KeyCode::Up | KeyCode::Down | KeyCode::Left | KeyCode::Right |
+                KeyCode::PageUp | KeyCode::PageDown | KeyCode::Home | KeyCode::End => {
+                    return VimAction::CheatDetected;
+                }
+                _ => {}
+            }
         }
 
         match key.code {
