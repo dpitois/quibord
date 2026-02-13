@@ -222,6 +222,11 @@ impl QwertyMode {
         &self.lesson.title
     }
 
+    /// Returns the lesson ID
+    pub fn get_lesson_id(&self) -> &str {
+        &self.lesson.id
+    }
+
     /// Returns the progress as (current, total) exercise count
     pub fn get_progress(&self) -> (usize, usize) {
         (self.current_exercise_idx + 1, self.lesson.exercises.len())

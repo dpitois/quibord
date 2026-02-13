@@ -3,7 +3,7 @@ use chrono::Utc;
 use directories::ProjectDirs;
 use std::fs;
 use std::path::PathBuf;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::models::stats::{CurrentLevel, GlobalStats, KeyStat, Session, UserProgress};
 
@@ -177,23 +177,23 @@ impl StatsManager {
     }
 
     pub fn get_completed_qwerty_levels(&self) -> u32 {
-        self.progress
-            .sessions
-            .iter()
-            .filter(|s| s.is_qwerty_lesson())
-            .map(|s| s.lesson_level())
-            .max()
-            .unwrap_or(0)
+        let mut completed = std::collections::HashSet::new();
+        for session in &self.progress.sessions {
+            if session.is_qwerty_lesson() && session.lesson_id != "qwerty_lesson" {
+                completed.insert(&session.lesson_id);
+            }
+        }
+        completed.len() as u32
     }
 
     pub fn get_completed_vim_levels(&self) -> u32 {
-        self.progress
-            .sessions
-            .iter()
-            .filter(|s| s.is_vim_lesson())
-            .map(|s| s.lesson_level())
-            .max()
-            .unwrap_or(0)
+        let mut completed = std::collections::HashSet::new();
+        for session in &self.progress.sessions {
+            if session.is_vim_lesson() {
+                completed.insert(&session.lesson_id);
+            }
+        }
+        completed.len() as u32
     }
 
     pub fn get_last_7_days_activity(&self) -> Vec<(String, u64)> {

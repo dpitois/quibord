@@ -750,7 +750,7 @@ impl App {
                                 duration_seconds: start_time
                                     .map(|t| t.elapsed().as_secs() as u32)
                                     .unwrap_or(0),
-                                lesson_id: "qwerty_lesson".to_string(),
+                                lesson_id: qwerty_mode.get_lesson_id().to_string(),
                                 lesson_title,
                                 exercises_completed: progress.0 as u32,
                                 exercises_total: progress.1 as u32,
