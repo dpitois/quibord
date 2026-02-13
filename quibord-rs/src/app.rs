@@ -18,6 +18,7 @@ use crate::modes::{
     VimLessonMode,
 };
 use crate::stats_manager::StatsManager;
+use crate::ui::confirmation::{ConfirmationDialog, DialogManager};
 use crate::ui::themes::get_theme_colors;
 use crate::ui::widgets::{KeyboardWidget, TypingArea, VimContentWidget};
 
@@ -30,6 +31,7 @@ pub struct App {
     audio_manager: AudioManager,
     current_mode: AppMode,
     last_cheat_detected: Option<std::time::Instant>,
+    dialog_manager: DialogManager,
 }
 
 pub enum AppMode {
@@ -70,6 +72,7 @@ impl App {
             audio_manager,
             current_mode: AppMode::Dashboard(dashboard),
             last_cheat_detected: None,
+            dialog_manager: DialogManager::new(),
         })
     }
 
@@ -109,6 +112,14 @@ impl App {
                     help_view.render(f, f.size(), &theme);
                 }
             })?;
+
+            if self.dialog_manager.has_active_dialog() {
+                self.terminal.draw(|f| {
+                    if let Some(dialog) = self.dialog_manager.current_dialog() {
+                        Self::render_confirmation_dialog(f, dialog, &theme);
+                    }
+                })?;
+            }
 
             match event::read()? {
                 Event::Key(key) => {
@@ -897,6 +908,48 @@ impl App {
             .split(popup_layout[1])[1]
     }
 
+    fn render_confirmation_dialog(
+        frame: &mut ratatui::Frame,
+        dialog: &ConfirmationDialog,
+        theme: &ThemeColors,
+    ) {
+        use ratatui::layout::{Alignment, Constraint, Direction, Layout};
+        use ratatui::widgets::{Block, Borders, Clear, Paragraph, Wrap};
+
+        let area = Self::centered_rect(50, 20, frame.size());
+        frame.render_widget(Clear, area);
+
+        let block = Block::default()
+            .title(format!(" {} ", dialog.title))
+            .borders(Borders::ALL)
+            .border_style(Style::default().fg(theme.accent).bold());
+
+        let inner_area = block.inner(area);
+        frame.render_widget(block, area);
+
+        let layout = Layout::default()
+            .direction(Direction::Vertical)
+            .constraints([
+                Constraint::Min(1),    // Message
+                Constraint::Length(1), // Spacer
+                Constraint::Length(1), // Options
+            ])
+            .split(inner_area);
+
+        let message = Paragraph::new(dialog.message.clone())
+            .alignment(Alignment::Center)
+            .wrap(Wrap { trim: true });
+        frame.render_widget(message, layout[0]);
+
+        let options = Paragraph::new(vec![Line::from(vec![
+            Span::styled(" [y] Yes ", Style::default().fg(theme.success).bold()),
+            Span::raw("   "),
+            Span::styled(" [n] No ", Style::default().fg(theme.error).bold()),
+        ])])
+        .alignment(Alignment::Center);
+        frame.render_widget(options, layout[2]);
+    }
+
     fn handle_key_event(&mut self, key: crossterm::event::KeyEvent) -> anyhow::Result<()> {
         use crossterm::event::{KeyCode, KeyEventKind};
 
@@ -905,9 +958,31 @@ impl App {
             return Ok(());
         }
 
+        // Handle dialog events if a dialog is active
+        if self.dialog_manager.has_active_dialog() {
+            match key.code {
+                KeyCode::Char('y') | KeyCode::Char('Y') | KeyCode::Enter => {
+                    if let Some(dialog) = self.dialog_manager.current_dialog() {
+                        dialog.confirm();
+                        // Handle the confirmed action
+                        // For now, only 'quit' is handled here
+                        self.should_quit = true;
+                    }
+                    self.dialog_manager.close_current();
+                }
+                KeyCode::Char('n') | KeyCode::Char('N') | KeyCode::Esc => {
+                    self.dialog_manager.close_current();
+                }
+                _ => {}
+            }
+            return Ok(());
+        }
+
         match &mut self.current_mode {
             AppMode::Dashboard(dashboard) => match key.code {
-                KeyCode::Char('q') => self.should_quit = true,
+                KeyCode::Char('q') => {
+                    self.dialog_manager.show(ConfirmationDialog::quit());
+                }
                 KeyCode::Char('1') => {
                     let lessons = self.lesson_manager.get_qwerty_lessons();
                     self.current_mode = AppMode::LessonSelection(LessonSelection::new(lessons));
@@ -939,10 +1014,10 @@ impl App {
                 KeyCode::Char('?') => {
                     self.current_mode = AppMode::Help(HelpView::new(HelpType::GeneralHelp));
                 }
-                KeyCode::Up => dashboard.move_up(),
-                KeyCode::Down => dashboard.move_down(),
-                KeyCode::Left => dashboard.move_left(),
-                KeyCode::Right => dashboard.move_right(),
+                KeyCode::Up | KeyCode::Char('k') => dashboard.move_up(),
+                KeyCode::Down | KeyCode::Char('j') => dashboard.move_down(),
+                KeyCode::Left | KeyCode::Char('h') => dashboard.move_left(),
+                KeyCode::Right | KeyCode::Char('l') => dashboard.move_right(),
                 KeyCode::Enter => match dashboard.selected_card {
                     DashboardCard::QwertyTraining => {
                         let lessons = self.lesson_manager.get_qwerty_lessons();
@@ -966,24 +1041,8 @@ impl App {
             },
             AppMode::LessonSelection(selection) => {
                 match key.code {
-                    KeyCode::Char('q') => self.should_quit = true,
-                    KeyCode::Char('s') => {
-                        // Show stats
-                        self.current_mode = AppMode::Stats(StatsView::new(&self.stats_manager));
-                    }
-                    KeyCode::Char('b') => {
-                        // Open sandbox mode
-                        if let Ok(sandbox) = SandboxMode::new() {
-                            self.current_mode = AppMode::Sandbox(sandbox);
-                        }
-                    }
-                    KeyCode::Char('c') => {
-                        // Open config screen
-                        self.current_mode =
-                            AppMode::Config(ConfigScreen::new(self.config_manager.clone()));
-                    }
-                    KeyCode::Down => selection.next(),
-                    KeyCode::Up => selection.previous(),
+                    KeyCode::Down | KeyCode::Char('j') => selection.next(),
+                    KeyCode::Up | KeyCode::Char('k') => selection.previous(),
                     KeyCode::Esc => {
                         let dashboard = Dashboard::new(&self.stats_manager, &self.lesson_manager);
                         self.current_mode = AppMode::Dashboard(dashboard);
