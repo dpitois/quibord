@@ -157,7 +157,7 @@ impl VimLessonMode {
     }
 
     pub fn handle_key_event(&mut self, key: crossterm::event::KeyEvent) -> VimAction {
-        use crossterm::event::{KeyCode, KeyModifiers};
+        use crossterm::event::{KeyCode, KeyEventKind, KeyModifiers};
 
         // Record key for macro if recording
         if self.vim_state.macro_recorder.is_recording {
@@ -167,6 +167,11 @@ impl VimLessonMode {
         // Check if playing back macro
         if self.vim_state.is_playing_macro() {
             // Let macro playback continue - don't process normal input
+            return VimAction::Continue;
+        }
+
+        // Sous Windows, ignorer les événements Repeat et Release pour éviter les doubles déclenchements
+        if key.kind != KeyEventKind::Press {
             return VimAction::Continue;
         }
 

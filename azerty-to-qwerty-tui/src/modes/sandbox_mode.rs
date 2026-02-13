@@ -112,6 +112,8 @@ impl SandboxMode {
     }
 
     pub fn handle_key_event(&mut self, key: KeyEvent) -> SandboxAction {
+        use crossterm::event::KeyEventKind;
+
         // Handle file dialog mode
         if self.show_file_dialog {
             return self.handle_file_dialog_key(key);
@@ -124,6 +126,11 @@ impl SandboxMode {
 
         // Check if playing back macro
         if self.vim_state.is_playing_macro() {
+            return SandboxAction::Continue;
+        }
+
+        // Sous Windows, ignorer les événements Repeat et Release pour éviter les doubles déclenchements
+        if key.kind != KeyEventKind::Press {
             return SandboxAction::Continue;
         }
 
@@ -171,6 +178,13 @@ impl SandboxMode {
     }
 
     fn handle_file_dialog_key(&mut self, key: KeyEvent) -> SandboxAction {
+        use crossterm::event::KeyEventKind;
+
+        // Sous Windows, ignorer les événements Repeat et Release pour éviter les doubles déclenchements
+        if key.kind != KeyEventKind::Press {
+            return SandboxAction::Continue;
+        }
+
         if let Some(ref mut dialog) = self.file_dialog {
             match key.code {
                 KeyCode::Down => dialog.next(),

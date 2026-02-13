@@ -540,7 +540,12 @@ impl App {
     }
 
     fn handle_key_event(&mut self, key: crossterm::event::KeyEvent) -> anyhow::Result<()> {
-        use crossterm::event::KeyCode;
+        use crossterm::event::{KeyCode, KeyEventKind};
+
+        // Sous Windows, ignorer les événements Repeat et Release pour éviter les doubles déclenchements
+        if key.kind != KeyEventKind::Press {
+            return Ok(());
+        }
 
         match &mut self.current_mode {
             AppMode::LessonSelection(selection) => {

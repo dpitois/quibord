@@ -170,6 +170,13 @@ impl ConfigScreen {
     }
 
     pub fn handle_key_event(&mut self, key: crossterm::event::KeyEvent) -> ConfigAction {
+        use crossterm::event::KeyEventKind;
+
+        // Sous Windows, ignorer les événements Repeat et Release pour éviter les doubles déclenchements
+        if key.kind != KeyEventKind::Press {
+            return ConfigAction::Continue;
+        }
+
         let options = self.get_options();
 
         match key.code {
