@@ -152,7 +152,7 @@ class Program
         IRenderable mainContent = state switch
         {
             AppState.Dashboard => DashboardScreen.Create(theme, selectedCard),
-            AppState.LessonSelection => LessonSelectionScreen.Create(theme, lessons, lessonIndex),
+            AppState.LessonSelection => LessonSelectionScreen.Create(theme, lessons, lessonIndex, statsManager),
             AppState.Qwerty => qwertyEngine != null ? QwertyScreen.Create(theme, qwertyEngine, config.ShowAzertyOverlay) : new Text("Error: No engine"),
             AppState.VimEditor => vimEngine != null ? VimScreen.Create(theme, vimEngine, "Sandbox Mode") : new Text("Error: No engine"),
             AppState.VimLesson => vimLessonEngine != null ? VimLessonScreen.Create(theme, vimLessonEngine, config.ShowCheatsheet) : new Text("Error: No engine"),

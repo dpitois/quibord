@@ -1,4 +1,5 @@
 using Quibord.Core.Models;
+using Quibord.Data;
 using Spectre.Console;
 using Spectre.Console.Rendering;
 
@@ -6,7 +7,7 @@ namespace Quibord.Cli.Screens;
 
 public static class LessonSelectionScreen
 {
-    public static IRenderable Create(ThemeColors theme, List<Lesson> lessons, int selectedIndex)
+    public static IRenderable Create(ThemeColors theme, List<Lesson> lessons, int selectedIndex, StatsManager statsManager)
     {
         var layout = new Layout("Root")
             .SplitColumns(
@@ -26,13 +27,15 @@ public static class LessonSelectionScreen
             {
                 var lesson = lessons[i];
                 bool isSelected = i == selectedIndex;
+                var summary = statsManager.GetLessonSummary(lesson.Id);
                 
                 var style = isSelected 
                     ? new Style(theme.Background, theme.Accent) 
                     : new Style(theme.Foreground);
                 
-                string prefix = isSelected ? "> " : "  ";
-                listRows.Add(new Text($"{prefix}{lesson.Level:00}. {lesson.Title}", style));
+                string status = summary.CompletionCount > 0 ? "[green]✓[/] " : "[grey]·[/] ";
+                string title = Markup.Escape(lesson.Title);
+                listRows.Add(new Markup($"{status}{lesson.Level:00}. {title}", style));
             }
         }
 
@@ -47,7 +50,7 @@ public static class LessonSelectionScreen
         // 2. Lesson Details
         if (selectedIndex >= 0 && selectedIndex < lessons.Count)
         {
-            layout["Details"].Update(CreateDetailsPanel(lessons[selectedIndex], theme));
+            layout["Details"].Update(CreateDetailsPanel(lessons[selectedIndex], theme, statsManager));
         }
         else
         {
@@ -62,7 +65,7 @@ public static class LessonSelectionScreen
         return layout;
     }
 
-    private static Panel CreateDetailsPanel(Lesson lesson, ThemeColors theme)
+    private static Panel CreateDetailsPanel(Lesson lesson, ThemeColors theme, StatsManager statsManager)
     {
         var content = new List<IRenderable>();
 
@@ -82,6 +85,23 @@ public static class LessonSelectionScreen
         grid.AddRow(new Markup("[grey]• Target WPM:[/]"), new Text($"{lesson.TargetWpm}", theme.GetStyle("success")));
         grid.AddRow(new Markup("[grey]• Target Acc:[/]"), new Text($"{lesson.TargetAccuracy}%", theme.GetStyle("success")));
         content.Add(grid);
+
+        // User Stats
+        var summary = statsManager.GetLessonSummary(lesson.Id);
+        content.Add(Text.Empty);
+        if (summary.CompletionCount > 0)
+        {
+            content.Add(new Text("Your Performance:", theme.GetStyle("warning")));
+            var userGrid = new Grid().AddColumns(2);
+            userGrid.AddRow(new Markup("[grey]• Completions:[/]"), new Text($"{summary.CompletionCount}"));
+            userGrid.AddRow(new Markup("[grey]• Best WPM:[/]"), new Text($"{summary.BestWpm:F1}", theme.GetStyle("accent")));
+            userGrid.AddRow(new Markup("[grey]• Best Acc:[/]"), new Text($"{summary.BestAccuracy:F1}%", theme.GetStyle("accent")));
+            content.Add(userGrid);
+        }
+        else
+        {
+            content.Add(new Text("Not completed yet", theme.GetStyle("secondary")));
+        }
 
         // Focus Keys
         if (lesson.FocusKeys.Count > 0)

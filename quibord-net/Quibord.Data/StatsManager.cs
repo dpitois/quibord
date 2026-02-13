@@ -192,4 +192,18 @@ public class StatsManager
             .Where(k => k.TotalPresses > 0)
             .ToDictionary(k => k.Key, k => (double)k.ErrorCount / k.TotalPresses);
     }
+
+    public LessonSummary GetLessonSummary(string lessonId)
+    {
+        var sessions = _progress.Sessions.Where(s => s.LessonId == lessonId).ToList();
+        if (sessions.Count == 0) return new LessonSummary(0, 0, 0);
+
+        return new LessonSummary(
+            sessions.Count,
+            sessions.Max(s => s.WpmMax),
+            sessions.Max(s => s.AccuracyAvg)
+        );
+    }
 }
+
+public record LessonSummary(int CompletionCount, double BestWpm, double BestAccuracy);
