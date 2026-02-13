@@ -15,6 +15,7 @@ enum AppState
     VimEditor,
     VimLesson,
     Config,
+    Stats,
     Help,
     About,
     Quit
@@ -51,14 +52,6 @@ class Program
         VimEngine? vimEngine = null;
         VimLessonEngine? vimLessonEngine = null;
 
-        // Session tracking
-        var sessionErrors = new List<KeyError>();
-        uint totalChars = 0;
-        uint exercisesCompleted = 0;
-        double totalWpm = 0;
-        double maxWpm = 0;
-        double totalAcc = 0;
-
         if (isCheckMode)
         {
             AnsiConsole.Write(DashboardScreen.Create(Themes.GetTheme(configManager.Config.Theme), selectedCard));
@@ -73,14 +66,13 @@ class Program
             while (state != AppState.Quit)
             {
                 var theme = Themes.GetTheme(configManager.Config.Theme);
-                Render(state, theme, configManager.Config, selectedCard, currentLessons, selectedLessonIndex, selectedConfigOption, configEditMode, showQuitConfirmation, qwertyEngine, vimEngine, vimLessonEngine);
+                Render(state, theme, configManager.Config, statsManager, selectedCard, currentLessons, selectedLessonIndex, selectedConfigOption, configEditMode, showQuitConfirmation, qwertyEngine, vimEngine, vimLessonEngine);
 
                 var key = Console.ReadKey(true);
                 var oldState = state;
                 (state, selectedCard, selectedLessonIndex, currentLessons, qwertyEngine, vimEngine, vimLessonEngine, selectedConfigOption, configEditMode, showQuitConfirmation) = 
-                    HandleInput(key, state, selectedCard, selectedLessonIndex, currentLessons, qwertyEngine, vimEngine, vimLessonEngine, selectedConfigOption, configEditMode, showQuitConfirmation, lessonManager, configManager);
+                    HandleInput(key, state, selectedCard, selectedLessonIndex, currentLessons, qwertyEngine, vimEngine, vimLessonEngine, selectedConfigOption, configEditMode, showQuitConfirmation, lessonManager, configManager, statsManager);
 
-                // Handle session recording when leaving a lesson mode
                 if ((oldState == AppState.Qwerty || oldState == AppState.VimLesson) && state == AppState.LessonSelection)
                 {
                     RecordSession(oldState, qwertyEngine, vimLessonEngine, statsManager);
@@ -115,7 +107,7 @@ class Program
                 ExercisesCompleted: (uint)qwerty.CurrentExerciseIndex + 1,
                 TotalCharacters: (uint)qwerty.UserInput.Length,
                 WpmAvg: qwerty.CalculateWpm(),
-                WpmMax: qwerty.CalculateWpm(), // Simplified
+                WpmMax: qwerty.CalculateWpm(),
                 AccuracyAvg: qwerty.CalculateAccuracy(),
                 Errors: qwerty.Errors
             );
@@ -127,7 +119,7 @@ class Program
                 Date: DateTime.UtcNow,
                 DurationSeconds: (uint)vim.Timer.Elapsed.TotalSeconds,
                 ExercisesCompleted: (uint)vim.CurrentExerciseIndex + 1,
-                TotalCharacters: 0, // Vim doesn't track chars the same way
+                TotalCharacters: 0,
                 WpmAvg: 0,
                 WpmMax: 0,
                 AccuracyAvg: 0,
@@ -139,7 +131,7 @@ class Program
         statsManager.RecordSession(session);
     }
 
-    static void Render(AppState state, ThemeColors theme, AppConfig config, SelectedCard selectedCard, List<Lesson> lessons, int lessonIndex, int configOption, bool editMode, bool showQuitConfirmation, QwertyEngine? qwertyEngine, VimEngine? vimEngine, VimLessonEngine? vimLessonEngine)
+    static void Render(AppState state, ThemeColors theme, AppConfig config, StatsManager statsManager, SelectedCard selectedCard, List<Lesson> lessons, int lessonIndex, int configOption, bool editMode, bool showQuitConfirmation, QwertyEngine? qwertyEngine, VimEngine? vimEngine, VimLessonEngine? vimLessonEngine)
     {
         AnsiConsole.Clear();
 
@@ -151,6 +143,7 @@ class Program
             AppState.VimEditor => vimEngine != null ? VimScreen.Create(theme, vimEngine, "Sandbox Mode") : new Text("Error: No engine"),
             AppState.VimLesson => vimLessonEngine != null ? VimLessonScreen.Create(theme, vimLessonEngine, config.ShowCheatsheet) : new Text("Error: No engine"),
             AppState.Config => ConfigScreen.Create(theme, config, configOption, editMode),
+            AppState.Stats => StatsScreen.Create(theme, statsManager),
             AppState.Help => new Align(HelpScreen.Create(theme), HorizontalAlignment.Center, VerticalAlignment.Middle),
             AppState.About => new Align(AboutScreen.Create(theme), HorizontalAlignment.Center, VerticalAlignment.Middle),
             _ => new Text("Exiting...")
@@ -171,7 +164,7 @@ class Program
     }
 
     static (AppState NewState, SelectedCard NewSelectedCard, int NewLessonIndex, List<Lesson> NewLessons, QwertyEngine? NewQwertyEngine, VimEngine? NewVimEngine, VimLessonEngine? NewVimLessonEngine, int NewConfigOption, bool NewEditMode, bool NewShowQuit) 
-        HandleInput(ConsoleKeyInfo key, AppState currentState, SelectedCard selectedCard, int lessonIndex, List<Lesson> lessons, QwertyEngine? qwertyEngine, VimEngine? vimEngine, VimLessonEngine? vimLessonEngine, int configOption, bool editMode, bool showQuit, LessonManager lessonManager, ConfigManager configManager)
+        HandleInput(ConsoleKeyInfo key, AppState currentState, SelectedCard selectedCard, int lessonIndex, List<Lesson> lessons, QwertyEngine? qwertyEngine, VimEngine? vimEngine, VimLessonEngine? vimLessonEngine, int configOption, bool editMode, bool showQuit, LessonManager lessonManager, ConfigManager configManager, StatsManager statsManager)
     {
         char c = key.KeyChar;
         var newState = currentState;
@@ -200,6 +193,7 @@ class Program
                 case ConsoleKey.Q: newShowQuit = true; break;
                 case ConsoleKey.A: newState = AppState.About; break;
                 case ConsoleKey.C: newState = AppState.Config; break;
+                case ConsoleKey.S: newState = AppState.Stats; break;
                 case ConsoleKey.Oem2 when key.Modifiers.HasFlag(ConsoleModifiers.Shift): newState = AppState.Help; break;
                 case ConsoleKey.Enter:
                     if (selectedCard == SelectedCard.Sandbox) {
@@ -228,15 +222,12 @@ class Program
                 case ConsoleKey.DownArrow: case ConsoleKey.J:
                     newSelectedCard = selectedCard switch { SelectedCard.Qwerty => SelectedCard.Combined, SelectedCard.Vim => SelectedCard.Sandbox, _ => selectedCard };
                     break;
-                case ConsoleKey.D1: newSelectedCard = SelectedCard.Qwerty; break;
-                case ConsoleKey.D2: newSelectedCard = SelectedCard.Vim; break;
-                case ConsoleKey.D3: newSelectedCard = SelectedCard.Combined; break;
-                case ConsoleKey.D4: newSelectedCard = SelectedCard.Sandbox; break;
             }
             char lc = char.ToLower(c);
             if (lc == 'a') newState = AppState.About;
             if (c == '?') newState = AppState.Help;
             if (lc == 'c') newState = AppState.Config;
+            if (lc == 's') newState = AppState.Stats;
             if (lc == 'q') newShowQuit = true;
         }
         else if (currentState == AppState.LessonSelection)
@@ -316,7 +307,7 @@ class Program
         else
         {
             char lc = char.ToLower(c);
-            if (key.Key == ConsoleKey.Escape || lc == 'a' || c == '?' || lc == 'c') newState = AppState.Dashboard;
+            if (key.Key == ConsoleKey.Escape || lc == 'a' || c == '?' || lc == 'c' || lc == 's') newState = AppState.Dashboard;
         }
 
         return (newState, newSelectedCard, newLessonIndex, newLessons, newQwertyEngine, newVimEngine, newVimLessonEngine, newConfigOption, newEditMode, newShowQuit);

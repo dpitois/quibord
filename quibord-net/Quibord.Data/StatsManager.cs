@@ -115,7 +115,6 @@ public class StatsManager
         
         double bestWpm = Math.Max(stats.QwertyWpmBest, session.WpmMax);
         
-        // Weighted average for WPM
         double currentWpm = stats.QwertyWpmCurrent;
         if (totalChars > 0)
         {
@@ -126,7 +125,6 @@ public class StatsManager
         double bestAcc = Math.Max(stats.AccuracyBest, session.AccuracyAvg);
         double currentAcc = ((stats.AccuracyCurrent * (totalSessions - 1)) + session.AccuracyAvg) / totalSessions;
 
-        // Update problematic keys
         var updatedKeys = UpdateProblematicKeys(stats.ProblematicKeys, session.Errors);
 
         _progress = _progress with { 
@@ -147,8 +145,6 @@ public class StatsManager
     private List<KeyStat> UpdateProblematicKeys(List<KeyStat> currentKeys, List<KeyError> errors)
     {
         var keysMap = currentKeys.ToDictionary(k => k.Key, k => k);
-        
-        // Count errors in session
         var sessionErrors = errors.GroupBy(e => e.Expected)
                                  .ToDictionary(g => g.Key, g => (uint)g.Count());
 
@@ -171,5 +167,29 @@ public class StatsManager
         }
 
         return keysMap.Values.ToList();
+    }
+
+    public List<(string Day, double Minutes)> GetLast7DaysActivity()
+    {
+        var activity = new List<(string, double)>();
+        var today = DateTime.UtcNow.Date;
+
+        for (int i = 6; i >= 0; i--)
+        {
+            var date = today.AddDays(-i);
+            var duration = _progress.Sessions
+                .Where(s => s.Date.Date == date)
+                .Sum(s => (double)s.DurationSeconds / 60.0);
+
+            activity.Add((date.ToString("ddd"), duration));
+        }
+        return activity;
+    }
+
+    public Dictionary<char, double> GetErrorRatesMap()
+    {
+        return _progress.GlobalStats.ProblematicKeys
+            .Where(k => k.TotalPresses > 0)
+            .ToDictionary(k => k.Key, k => (double)k.ErrorCount / k.TotalPresses);
     }
 }
