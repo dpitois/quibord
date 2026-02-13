@@ -1,7 +1,6 @@
-use chrono::{DateTime, Utc};
 use ratatui::{
     layout::{Alignment, Constraint, Direction, Layout, Rect},
-    style::{Style, Stylize},
+    style::{Modifier, Style, Stylize},
     text::{Line, Span},
     widgets::{Block, Borders, Paragraph},
     Frame,
@@ -30,7 +29,6 @@ pub struct ProgressInfo {
     pub current_level: u32,
     pub total_levels: u32,
     pub progress_percent: f32,
-    pub last_accessed: Option<DateTime<Utc>>,
 }
 
 impl Dashboard {
@@ -60,10 +58,9 @@ impl Dashboard {
         };
 
         ProgressInfo {
-            current_level: completed + 1,
+            current_level: (completed.min(total) + 1),
             total_levels: total,
             progress_percent: percent,
-            last_accessed: stats.get_last_qwerty_session(),
         }
     }
 
@@ -79,19 +76,17 @@ impl Dashboard {
         };
 
         ProgressInfo {
-            current_level: completed + 1,
+            current_level: (completed.min(total) + 1),
             total_levels: total,
             progress_percent: percent,
-            last_accessed: stats.get_last_vim_session(),
         }
     }
 
     pub fn move_up(&mut self) {
         self.selected_card = match self.selected_card {
-            DashboardCard::QwertyTraining => DashboardCard::QwertyTraining,
-            DashboardCard::VimIntroduction => DashboardCard::VimIntroduction,
             DashboardCard::CombinedTraining => DashboardCard::QwertyTraining,
             DashboardCard::FreePractice => DashboardCard::VimIntroduction,
+            _ => self.selected_card,
         };
     }
 
@@ -99,26 +94,23 @@ impl Dashboard {
         self.selected_card = match self.selected_card {
             DashboardCard::QwertyTraining => DashboardCard::CombinedTraining,
             DashboardCard::VimIntroduction => DashboardCard::FreePractice,
-            DashboardCard::CombinedTraining => DashboardCard::CombinedTraining,
-            DashboardCard::FreePractice => DashboardCard::FreePractice,
+            _ => self.selected_card,
         };
     }
 
     pub fn move_left(&mut self) {
         self.selected_card = match self.selected_card {
-            DashboardCard::QwertyTraining => DashboardCard::QwertyTraining,
             DashboardCard::VimIntroduction => DashboardCard::QwertyTraining,
-            DashboardCard::CombinedTraining => DashboardCard::CombinedTraining,
             DashboardCard::FreePractice => DashboardCard::CombinedTraining,
+            _ => self.selected_card,
         };
     }
 
     pub fn move_right(&mut self) {
         self.selected_card = match self.selected_card {
             DashboardCard::QwertyTraining => DashboardCard::VimIntroduction,
-            DashboardCard::VimIntroduction => DashboardCard::VimIntroduction,
             DashboardCard::CombinedTraining => DashboardCard::FreePractice,
-            DashboardCard::FreePractice => DashboardCard::FreePractice,
+            _ => self.selected_card,
         };
     }
 
@@ -127,7 +119,7 @@ impl Dashboard {
             .direction(Direction::Vertical)
             .constraints([
                 Constraint::Length(3), // Header
-                Constraint::Length(3), // Global Progress
+                Constraint::Length(4), // Global Progress
                 Constraint::Min(10),   // 2x2 Grid
                 Constraint::Length(3), // Footer
             ])
@@ -205,7 +197,7 @@ impl Dashboard {
             percent
         );
 
-        let paragraph = Paragraph::new(bar)
+        let paragraph = Paragraph::new(vec![Line::from(""), Line::from(bar)])
             .alignment(Alignment::Center)
             .style(Style::default().fg(theme.highlight));
 
@@ -221,7 +213,10 @@ impl Dashboard {
         theme: &ThemeColors,
     ) {
         let block = Block::default()
-            .title("[1] QWERTY Training")
+            .title(Span::styled(
+                " [1] QWERTY Training ",
+                Style::default().add_modifier(Modifier::BOLD),
+            ))
             .borders(Borders::ALL)
             .border_style(if is_selected {
                 Style::default().fg(theme.accent)
@@ -235,11 +230,15 @@ impl Dashboard {
         let text = vec![
             Line::from(""),
             Line::from(vec![Span::styled(
-                "Home Row, Top Row, Bottom Row",
+                "Home Row",
                 Style::default().fg(theme.foreground),
             )]),
             Line::from(vec![Span::styled(
                 "Symbols & Numbers",
+                Style::default().fg(theme.foreground),
+            )]),
+            Line::from(vec![Span::styled(
+                "Code & Practice",
                 Style::default().fg(theme.foreground),
             )]),
             Line::from(""),
@@ -250,19 +249,11 @@ impl Dashboard {
                 ),
                 Style::default().fg(theme.highlight),
             )]),
-            Line::from(vec![Span::styled(
-                if let Some(date) = progress.last_accessed {
-                    format!("Last: {}", date.format("%Y-%m-%d"))
-                } else {
-                    "Never practiced".to_string()
-                },
-                Style::default().fg(theme.secondary).italic(),
-            )]),
             self.render_progress_bar(progress.progress_percent, 20, theme),
             Line::from(""),
             Line::from(vec![Span::styled(
                 "[Enter] Continue",
-                Style::default().fg(theme.success),
+                Style::default().fg(theme.success).add_modifier(Modifier::BOLD),
             )]),
         ];
 
@@ -279,7 +270,10 @@ impl Dashboard {
         theme: &ThemeColors,
     ) {
         let block = Block::default()
-            .title("[2] Vim Introduction")
+            .title(Span::styled(
+                " [2] Vim Introduction ",
+                Style::default().add_modifier(Modifier::BOLD),
+            ))
             .borders(Borders::ALL)
             .border_style(if is_selected {
                 Style::default().fg(theme.accent)
@@ -293,11 +287,15 @@ impl Dashboard {
         let text = vec![
             Line::from(""),
             Line::from(vec![Span::styled(
-                "hjkl Navigation",
+                "[4] hjkl Navigation",
                 Style::default().fg(theme.foreground),
             )]),
             Line::from(vec![Span::styled(
-                "Word Motions & Text Objects",
+                "[5] Word Motions (w, b, e)",
+                Style::default().fg(theme.foreground),
+            )]),
+            Line::from(vec![Span::styled(
+                "[6] Text Objects",
                 Style::default().fg(theme.foreground),
             )]),
             Line::from(""),
@@ -308,19 +306,11 @@ impl Dashboard {
                 ),
                 Style::default().fg(theme.highlight),
             )]),
-            Line::from(vec![Span::styled(
-                if let Some(date) = progress.last_accessed {
-                    format!("Last: {}", date.format("%Y-%m-%d"))
-                } else {
-                    "Never practiced".to_string()
-                },
-                Style::default().fg(theme.secondary).italic(),
-            )]),
             self.render_progress_bar(progress.progress_percent, 20, theme),
             Line::from(""),
             Line::from(vec![Span::styled(
                 "[Enter] Start",
-                Style::default().fg(theme.success),
+                Style::default().fg(theme.success).add_modifier(Modifier::BOLD),
             )]),
         ];
 
@@ -328,9 +318,18 @@ impl Dashboard {
         frame.render_widget(paragraph, inner);
     }
 
-    fn render_combined_card(&self, frame: &mut Frame, area: Rect, is_selected: bool, theme: &ThemeColors) {
+    fn render_combined_card(
+        &self,
+        frame: &mut Frame,
+        area: Rect,
+        is_selected: bool,
+        theme: &ThemeColors,
+    ) {
         let block = Block::default()
-            .title("[3] Combined Training")
+            .title(Span::styled(
+                " [3] Combined Training ",
+                Style::default().add_modifier(Modifier::BOLD),
+            ))
             .borders(Borders::ALL)
             .border_style(if is_selected {
                 Style::default().fg(theme.accent)
@@ -348,7 +347,7 @@ impl Dashboard {
                 Style::default().fg(theme.foreground),
             )]),
             Line::from(vec![Span::styled(
-                "Challenges",
+                "challenges",
                 Style::default().fg(theme.foreground),
             )]),
             Line::from(""),
@@ -362,8 +361,8 @@ impl Dashboard {
             )]),
             Line::from(""),
             Line::from(vec![Span::styled(
-                "[c] Start (Locked)",
-                Style::default().fg(theme.error),
+                "[c] Start Challenge",
+                Style::default().fg(theme.success).add_modifier(Modifier::BOLD),
             )]),
         ];
 
@@ -371,9 +370,18 @@ impl Dashboard {
         frame.render_widget(paragraph, inner);
     }
 
-    fn render_sandbox_card(&self, frame: &mut Frame, area: Rect, is_selected: bool, theme: &ThemeColors) {
+    fn render_sandbox_card(
+        &self,
+        frame: &mut Frame,
+        area: Rect,
+        is_selected: bool,
+        theme: &ThemeColors,
+    ) {
         let block = Block::default()
-            .title("[4] Free Practice")
+            .title(Span::styled(
+                " [4] Free Practice ",
+                Style::default().add_modifier(Modifier::BOLD),
+            ))
             .borders(Borders::ALL)
             .border_style(if is_selected {
                 Style::default().fg(theme.accent)
@@ -406,7 +414,7 @@ impl Dashboard {
             Line::from(""),
             Line::from(vec![Span::styled(
                 "[f] Open Editor",
-                Style::default().fg(theme.success),
+                Style::default().fg(theme.success).add_modifier(Modifier::BOLD),
             )]),
         ];
 

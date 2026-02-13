@@ -34,10 +34,12 @@ Group the cheat sheet commands by category instead of a single line of text:
 
 ## 🎓 Acceptance Criteria
 
-- [ ] Vim lesson UI matches the mockups in sections 4.3 and 4.4 of `SPECS.md`.
-- [ ] Instructions are easy to read and always visible.
-- [ ] Cheat sheet is better organized and context-aware.
-- [ ] Command feedback (the buffer) is clearly visible during multi-key commands.
+- [x] Vim lesson UI matches the mockups in sections 4.3 and 4.4 of `SPECS.md`.
+- [x] Instructions are easy to read and always visible.
+- [x] Cheat sheet is better organized and context-aware.
+- [x] Command feedback (the buffer) is clearly visible during multi-key commands.
+
+**✅ Itération validée le 13/02/2026**
 
 ## 📝 Developer Notes
 

@@ -28,10 +28,12 @@ Adjust the padding and alignment within each card to ensure a balanced and profe
 
 ## 🎓 Acceptance Criteria
 
-- [ ] Dashboard is visually identical to the mockup in `SPECS.md`.
-- [ ] All progress indicators are accurate and styled consistently.
-- [ ] Keyboard shortcuts (`1`, `2`, `3`, `4`) are clearly labeled on the cards.
-- [ ] Overall layout feels "dense" but organized, matching the professional TUI aesthetic.
+- [x] Dashboard is visually identical to the mockup in `SPECS.md`.
+- [x] All progress indicators are accurate and styled consistently.
+- [x] Keyboard shortcuts (`1`, `2`, `3`, `4`) are clearly labeled on the cards.
+- [x] Overall layout feels "dense" but organized, matching the professional TUI aesthetic.
+
+**✅ Itération validée le 13/02/2026**
 
 ## 📝 Developer Notes
 

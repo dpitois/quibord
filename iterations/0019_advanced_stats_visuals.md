@@ -40,10 +40,12 @@ Reorganize `src/modes/stats_view.rs` to accommodate these new sections:
 
 ## 🎓 Acceptance Criteria
 
-- [ ] Statistics view displays a colored keyboard heatmap.
-- [ ] Activity for the last 7 days is rendered as a bar chart.
-- [ ] Vim command usage is listed and quantified.
-- [ ] Visual style matches the description in section 4.7 of `SPECS.md`.
+- [x] Statistics view displays a colored keyboard heatmap.
+- [x] Activity for the last 7 days is rendered as a bar chart.
+- [x] Vim command usage is listed and quantified.
+- [x] Visual style matches the description in section 4.7 of `SPECS.md`.
+
+**✅ Itération validée le 13/02/2026**
 
 ## 📝 Developer Notes
 

@@ -6,9 +6,12 @@ use ratatui::{
     widgets::Widget,
 };
 
+use std::collections::HashMap;
+
 pub struct KeyboardWidget<'a> {
     highlight_key: Option<char>,
     recent_errors: Vec<char>,
+    error_map: Option<&'a HashMap<char, f64>>,
     show_azerty_overlay: bool,
     theme: Option<&'a ThemeColors>,
 }
@@ -24,6 +27,7 @@ impl<'a> KeyboardWidget<'a> {
         Self {
             highlight_key: None,
             recent_errors: Vec::new(),
+            error_map: None,
             show_azerty_overlay: false,
             theme: None,
         }
@@ -36,6 +40,11 @@ impl<'a> KeyboardWidget<'a> {
 
     pub fn with_errors(mut self, errors: Vec<char>) -> Self {
         self.recent_errors = errors.into_iter().map(|c| c.to_ascii_lowercase()).collect();
+        self
+    }
+
+    pub fn with_heatmap(mut self, error_map: &'a HashMap<char, f64>) -> Self {
+        self.error_map = Some(error_map);
         self
     }
 
@@ -53,6 +62,21 @@ impl<'a> KeyboardWidget<'a> {
     fn get_key_style(&self, code: Option<char>) -> Style {
         let base = Style::default();
         let code = code.map(|c| c.to_ascii_lowercase());
+
+        // Heatmap mode priority
+        if let (Some(code), Some(error_map), Some(theme)) = (code, self.error_map, self.theme) {
+            if let Some(&error_rate) = error_map.get(&code) {
+                // Color gradient based on error rate
+                let color = if error_rate > 0.20 {
+                    theme.error // High error rate
+                } else if error_rate > 0.05 {
+                    theme.warning // Medium error rate
+                } else {
+                    theme.success // Low error rate
+                };
+                return base.bg(color).fg(theme.background).add_modifier(Modifier::BOLD);
+            }
+        }
 
         if let Some(theme) = self.theme {
             if code.is_some() && code == self.highlight_key {

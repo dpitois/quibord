@@ -278,21 +278,21 @@ impl App {
     }
 
     fn render_vim_mode(frame: &mut ratatui::Frame, vim_mode: &VimLessonMode, theme: &ThemeColors) {
-        use ratatui::layout::{Constraint, Direction, Layout};
+        use ratatui::layout::{Alignment, Constraint, Direction, Layout};
         use ratatui::widgets::{Block, Borders, Paragraph};
 
         let main_layout = Layout::default()
             .direction(Direction::Vertical)
             .constraints([
-                Constraint::Length(3), // Header avec info leçon
-                Constraint::Min(10),   // Contenu Vim + Task panel
-                Constraint::Length(3), // Cheat sheet
+                Constraint::Length(3), // Header
+                Constraint::Length(6), // Goal & Instructions
+                Constraint::Min(10),   // Editor
+                Constraint::Length(7), // Structured Cheat Sheet
                 Constraint::Length(3), // Footer
             ])
             .split(frame.size());
 
-        // Header avec stats
-        let exercise = vim_mode.current_exercise();
+        // 1. Header
         let progress = format!(
             "{}/{}",
             vim_mode.current_exercise_idx() + 1,
@@ -313,29 +313,46 @@ impl App {
             mode_indicator
         );
 
-        let header = Paragraph::new(header_text).block(
+        let header = Paragraph::new(header_text).alignment(Alignment::Center).block(
             Block::default()
                 .borders(Borders::ALL)
                 .style(Style::default().fg(theme.foreground)),
         );
         frame.render_widget(header, main_layout[0]);
 
-        // Layout horizontal pour l'éditeur Vim (gauche) et le panel d'info (droite)
-        let content_layout = Layout::default()
-            .direction(Direction::Horizontal)
-            .constraints([
-                Constraint::Percentage(70), // Éditeur Vim
-                Constraint::Percentage(30), // Panel de description
-            ])
-            .split(main_layout[1]);
+        // 2. Goal & Instructions
+        let exercise = vim_mode.current_exercise();
+        let task_text = exercise.task.as_deref().unwrap_or("Achieve the target state");
+        let hint_text = exercise.hint.as_deref().unwrap_or("No hint available");
 
-        // Zone de contenu Vim (gauche)
+        let goal_text = vec![
+            Line::from(vec![
+                Span::styled("Goal: ", Style::default().fg(theme.accent).bold()),
+                Span::styled(task_text, Style::default().fg(theme.highlight)),
+            ]),
+            Line::from(""),
+            Line::from(vec![
+                Span::styled("Hint: ", Style::default().fg(theme.secondary).italic()),
+                Span::styled(hint_text, Style::default().fg(theme.foreground).italic()),
+            ]),
+        ];
+
+        let goal_block = Block::default()
+            .title(" Objectives ")
+            .borders(Borders::ALL)
+            .border_style(Style::default().fg(theme.accent));
+        let goal_paragraph = Paragraph::new(goal_text)
+            .block(goal_block)
+            .alignment(Alignment::Left);
+        frame.render_widget(goal_paragraph, main_layout[1]);
+
+        // 3. Editor area
         let content_block = Block::default()
-            .title("Vim Editor")
+            .title(" Vim Editor ")
             .borders(Borders::ALL)
             .style(Style::default().fg(theme.foreground));
-        let content_area = content_block.inner(content_layout[0]);
-        frame.render_widget(content_block, content_layout[0]);
+        let content_area = content_block.inner(main_layout[2]);
+        frame.render_widget(content_block, main_layout[2]);
 
         let vim_content = VimContentWidget::new(
             vim_mode.content(),
@@ -345,83 +362,86 @@ impl App {
         );
         frame.render_widget(vim_content, content_area);
 
-        // Panel de description (droite)
-        let task_text = exercise.task.as_deref().unwrap_or("No task description");
-        let hint_text = exercise.hint.as_deref().unwrap_or("");
+        // 4. Structured Cheat Sheet
+        let cheat_layout = Layout::default()
+            .direction(Direction::Horizontal)
+            .constraints([
+                Constraint::Percentage(33),
+                Constraint::Percentage(33),
+                Constraint::Percentage(34),
+            ])
+            .split(main_layout[3]);
 
-        let info_text = format!(
-            "Task:\n{}\n\nHint:\n{}",
-            task_text,
-            if hint_text.is_empty() {
-                "No hint available"
-            } else {
-                hint_text
-            }
+        // Categories
+        let nav_text = vec![
+            Line::from("h j k l : Left Down Up Right"),
+            Line::from("w b e   : Word Motions"),
+            Line::from("0 $ ^   : Line Start/End"),
+            Line::from("gg G    : File Start/End"),
+        ];
+        let edit_text = vec![
+            Line::from("i a o   : Insert/Append/Open"),
+            Line::from("x dd dw : Delete Char/Line/Word"),
+            Line::from("r cw cc : Replace/Change"),
+            Line::from("u Ctrl+R: Undo/Redo"),
+        ];
+        let obj_text = vec![
+            Line::from("iw aw   : In/Around Word"),
+            Line::from("i\" a\"   : In/Around Quotes"),
+            Line::from("i( a(   : In/Around Parens"),
+            Line::from("it at   : In/Around Tags"),
+        ];
+
+        frame.render_widget(
+            Paragraph::new(nav_text).block(Block::default().title(" Navigation ").borders(Borders::ALL).border_style(Style::default().fg(theme.secondary))),
+            cheat_layout[0]
+        );
+        frame.render_widget(
+            Paragraph::new(edit_text).block(Block::default().title(" Editing ").borders(Borders::ALL).border_style(Style::default().fg(theme.secondary))),
+            cheat_layout[1]
+        );
+        frame.render_widget(
+            Paragraph::new(obj_text).block(Block::default().title(" Objects ").borders(Borders::ALL).border_style(Style::default().fg(theme.secondary))),
+            cheat_layout[2]
         );
 
-        let info_block = Block::default()
-            .title("Exercise Info")
-            .borders(Borders::ALL)
-            .style(Style::default().fg(theme.foreground));
-        let info_paragraph = Paragraph::new(info_text)
-            .style(Style::default().fg(theme.foreground))
-            .block(info_block);
-        frame.render_widget(info_paragraph, content_layout[1]);
-
-        // Cheat sheet
-        let cheat_text = match vim_mode.vim_state().mode {
-            crate::models::vim_state::VimMode::Normal => {
-                "hjkl:nav | i:insert | v:visual | ::command | /:search | q/@:macro"
-            }
-            crate::models::vim_state::VimMode::Insert => "ESC:normal | Type to insert",
-            crate::models::vim_state::VimMode::Visual => {
-                "ESC:normal | d:delete | y:yank | c:change"
-            }
-            crate::models::vim_state::VimMode::Command => {
-                "ESC:cancel | Enter:execute | :s/old/new/g"
-            }
-            crate::models::vim_state::VimMode::Search => "Type pattern | Enter:search | Esc:cancel",
-        };
-        let cheat_block = Block::default()
-            .title("Cheat Sheet")
-            .borders(Borders::ALL)
-            .style(Style::default().fg(theme.foreground));
-        let cheat_paragraph = Paragraph::new(cheat_text)
-            .style(Style::default().fg(theme.foreground))
-            .block(cheat_block);
-        frame.render_widget(cheat_paragraph, main_layout[2]);
-
-        // Footer
+        // 5. Footer with Command Buffer
+        let command_buffer = &vim_mode.vim_state().command_buffer;
+        let search_buffer = &vim_mode.vim_state().search_state.pattern;
+        
         let footer_text: String = if vim_mode.is_completed() {
-            "Exercise complete! Press Enter for next, Esc to menu".to_string()
+            "Exercise complete! [Enter]: Next | [Esc]: Menu".to_string()
         } else {
             match vim_mode.vim_state().mode {
                 crate::models::vim_state::VimMode::Normal => {
-                    "hjkl: navigate | i: insert | ::command | /:search | Esc: menu".to_string()
+                    let cmd = if command_buffer.is_empty() {
+                        "Waiting for command..."
+                    } else {
+                        command_buffer
+                    };
+                    format!("NORMAL | Command: {} | [Esc]: Menu", cmd)
                 }
                 crate::models::vim_state::VimMode::Insert => {
-                    "Type to insert | Esc: normal mode".to_string()
+                    "INSERT | Type to insert | [Esc]: Normal".to_string()
                 }
                 crate::models::vim_state::VimMode::Visual => {
-                    "Visual mode | Esc: normal".to_string()
+                    "VISUAL | Select text | [Esc]: Normal".to_string()
                 }
                 crate::models::vim_state::VimMode::Command => {
-                    let cmd = &vim_mode.vim_state().command_buffer;
-                    format!(":{} | Enter: execute | Esc: cancel", cmd)
+                    format!("COMMAND | :{} | [Enter]: Execute | [Esc]: Cancel", command_buffer)
                 }
                 crate::models::vim_state::VimMode::Search => {
-                    let pattern = &vim_mode.vim_state().search_state.pattern;
-                    format!("/{} | Enter: search | Esc: cancel", pattern)
+                    format!("SEARCH | /{} | [Enter]: Search | [Esc]: Cancel", search_buffer)
                 }
             }
         };
 
-        let footer = Paragraph::new(footer_text).block(
+        let footer = Paragraph::new(footer_text).alignment(Alignment::Center).block(
             Block::default()
                 .borders(Borders::ALL)
                 .style(Style::default().fg(theme.foreground)),
         );
-        frame.render_widget(footer, main_layout[3]);
+        frame.render_widget(footer, main_layout[4]);
     }
 
     fn render_sandbox_mode(

@@ -3,6 +3,7 @@ use chrono::Utc;
 use directories::ProjectDirs;
 use std::fs;
 use std::path::PathBuf;
+use std::collections::HashMap;
 
 use crate::models::stats::{CurrentLevel, GlobalStats, KeyStat, Session, UserProgress};
 
@@ -175,26 +176,6 @@ impl StatsManager {
         &self.progress
     }
 
-    pub fn get_problematic_keys(&self, top_n: usize) -> Vec<&KeyStat> {
-        let mut keys: Vec<_> = self
-            .progress
-            .global_stats
-            .problematic_keys
-            .iter()
-            .filter(|k| k.total_presses > 10) // Minimum d'échantillon
-            .collect();
-
-        keys.sort_by(|a, b| {
-            let a_rate = a.error_count as f64 / a.total_presses as f64;
-            let b_rate = b.error_count as f64 / b.total_presses as f64;
-            b_rate
-                .partial_cmp(&a_rate)
-                .unwrap_or(std::cmp::Ordering::Equal)
-        });
-
-        keys.into_iter().take(top_n).collect()
-    }
-
     pub fn get_completed_qwerty_levels(&self) -> u32 {
         self.progress
             .sessions
@@ -215,23 +196,33 @@ impl StatsManager {
             .unwrap_or(0)
     }
 
-    pub fn get_last_qwerty_session(&self) -> Option<chrono::DateTime<chrono::Utc>> {
-        self.progress
-            .sessions
-            .iter()
-            .filter(|s| s.is_qwerty_lesson())
-            .map(|s| s.date)
-            .max()
+    pub fn get_last_7_days_activity(&self) -> Vec<(String, u64)> {
+        let mut activity = Vec::new();
+        let today = Utc::now().date_naive();
+
+        for i in (0..7).rev() {
+            let date = today - chrono::Duration::try_days(i).unwrap_or(chrono::Duration::zero());
+            let duration: u32 = self
+                .progress
+                .sessions
+                .iter()
+                .filter(|s| s.date.date_naive() == date)
+                .map(|s| s.duration_seconds)
+                .sum();
+
+            activity.push((date.format("%a").to_string(), (duration / 60) as u64));
+        }
+        activity
     }
 
-    pub fn get_last_vim_session(&self) -> Option<chrono::DateTime<chrono::Utc>> {
-        self.progress
-            .sessions
-            .iter()
-            .filter(|s| s.is_vim_lesson())
-            .map(|s| s.date)
-            .max()
+    pub fn get_error_rates_map(&self) -> HashMap<char, f64> {
+        let mut map = HashMap::new();
+        for key_stat in &self.progress.global_stats.problematic_keys {
+            if key_stat.total_presses > 0 {
+                let rate = key_stat.error_count as f64 / key_stat.total_presses as f64;
+                map.insert(key_stat.key, rate);
+            }
+        }
+        map
     }
 }
-
-use std::collections::HashMap;
