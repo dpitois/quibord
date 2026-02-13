@@ -16,47 +16,41 @@ A comprehensive implementation plan and project structure for `quibord-net`:
 
 ### 1. Solution Setup & Architecture
 - [x] Create a new directory `quibord-net/`.
-- [x] Initialize a .NET 10 solution with the following projects:
-    - `Quibord.Core`: Domain models, interfaces, and pure logic.
-    - `Quibord.Data`: File IO, TOML parsing (using Tomlyn), and persistence.
-    - `Quibord.Cli`: The main TUI application using Spectre.Console.
-- [x] Set up Central Package Management (CPM) via `Directory.Packages.props`.
+- [x] Initialize a .NET 10 solution with modular projects.
+- [x] Set up Central Package Management (CPM).
 
 ### 2. Data Layer Porting
-- [x] Implement TOML deserialization for `Lesson` and `Exercise` models.
-- [x] Replicate the `LessonManager` logic to load lessons from the existing `quibord-rs/data/lessons` directory.
-- [x] Implement `ConfigManager` for persistence in `data/config.toml`.
-- [x] Implement `StatsManager` using `System.Text.Json` for progress tracking.
+- [x] Implement TOML deserialization for `Lesson` and `Exercise`.
+- [x] Replicate `LessonManager` and `ConfigManager`.
+- [x] Implement `StatsManager` with JSON persistence.
 
 ### 3. Core Engine (The "Brain")
-- [x] Port `QwertyEngine` logic (typing validation, real-time stats).
-- [x] Port `VimState` and the Vim command processor (`VimEngine`).
-- [x] Implement `TextObjectFinder` for advanced Vim motions (`w`, `b`, `e`) and objects (`iw`, `i"`, etc.).
-- [x] Replicate WPM and accuracy calculation formulas.
+- [x] Port `QwertyEngine` (typing validation, stats).
+- [x] Port `VimEngine` (Modes, basic motions, editing).
+- [x] Implement `TextObjectFinder` (iw, i", etc.).
+- [ ] Implement advanced Vim features: Visual Mode, Search (/), Command parsing (:), and Macros (q).
+- [x] Replicate WPM and accuracy formulas.
 
 ### 4. UI Layer (Spectre.Console)
-- [x] Design the Dashboard using Spectre `Layout` and `Panel`.
-- [x] Implement screens for Help, About, Configuration, and Statistics.
-- [x] Implement Lesson Selection screen with filtering.
-- [x] Implement a custom `KeyboardWidget` inheriting from `Renderable` (including Heatmap mode).
-- [x] Create the `QwertyScreen` with live text highlighting.
-- [x] Create the `VimEditor` and `VimLesson` screens.
-- [x] Implement the Application State Machine and Input Loop.
+- [x] Design all main screens (Dashboard, Selection, Config, Stats).
+- [x] Implement `KeyboardWidget` with Heatmap support.
+- [ ] Add AZERTY overlay support to `KeyboardWidget`.
+- [x] Create live `Qwerty` and `Vim` lesson displays.
+- [ ] Implement dynamic resizing warnings.
 
-### 5. Audio & Polish
-- [ ] Audio support (Discarded for this experiment to avoid complex native dependencies on Linux).
-- [x] Port color themes (Dracula, Monokai, Nord, Gruvbox) to Spectre `Color` definitions.
-- [x] Implement exit confirmation modal.
-- [x] Refine terminal cleanup and error handling.
+### 5. Final Polish
+- [ ] Refine `CombinedMode` hybrid input handling.
+- [x] Port color themes and exit modal.
+- [x] Refine terminal cleanup.
 
 ## 🎓 Acceptance Criteria
 
 - [x] .NET Solution builds and runs.
-- [x] Existing Rust TOML lessons are correctly parsed and displayed.
-- [x] Basic and advanced Vim motions work in the editor and lesson modes.
-- [x] WPM and Accuracy are calculated correctly according to the original Rust formulas.
-- [x] Statistics are persisted and visualized (Activity Chart, Heatmap).
+- [x] Existing Rust TOML lessons are correctly parsed.
+- [x] Vim motions and text objects work accurately.
+- [ ] Visual selection and search function exactly like the Rust version.
+- [x] Statistics are persisted and visualized.
 
 ## 📝 Developer Notes
 
-**Status:** Completed. The experiment is a success. Spectre.Console proved to be an excellent candidate for porting a Ratatui-based application to .NET. The performance is fluid, and the code is highly maintainable thanks to the modular solution structure. The Vim engine is robust, handling modes, motions, and text objects accurately.
+**Status:** In Progress (Final Parity Phase). We are now porting the remaining "Power User" features from the Rust version to achieve 100% feature parity (excluding audio).

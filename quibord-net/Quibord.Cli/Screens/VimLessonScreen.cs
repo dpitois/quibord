@@ -17,13 +17,11 @@ public static class VimLessonScreen
                 new Layout("StatusBar").Size(1)
             );
 
-        // Header
         root["Top"].Update(
             new Panel(new Text($"{engine.Lesson.Title} | Exercise {engine.CurrentExerciseIndex + 1}/{engine.Lesson.Exercises.Count}", theme.GetStyle("header")).Centered())
                 .BorderColor(theme.Secondary).RoundedBorder()
         );
 
-        // Middle split
         if (showCheatsheet)
         {
             root["Middle"].SplitColumns(
@@ -42,7 +40,6 @@ public static class VimLessonScreen
             new Layout("VimEditor")
         );
 
-        // Task Panel
         string task = !string.IsNullOrEmpty(engine.CurrentExercise.Task) 
             ? engine.CurrentExercise.Task 
             : "Use Vim commands to complete the exercise.";
@@ -51,10 +48,8 @@ public static class VimLessonScreen
                 .BorderColor(theme.Accent).RoundedBorder()
         );
 
-        // Vim Editor
         root["VimEditor"].Update(CreateEditorPanel(engine.Vim, theme));
 
-        // Status Bar
         string modeStr = engine.Vim.Mode.ToString().ToUpper();
         string posStr = $"LN {engine.Vim.CursorLine + 1}, COL {engine.Vim.CursorCol + 1}";
         string footerText = engine.IsComplete ? "[Enter] Next Exercise | [R] Retry" : "[Esc] Menu";
@@ -73,28 +68,26 @@ public static class VimLessonScreen
     private static Panel CreateEditorPanel(VimEngine engine, ThemeColors theme)
     {
         var rows = new List<IRenderable>();
+        var visualStyle = new Style(theme.Background, theme.Accent);
+        var cursorStyle = new Style(theme.Background, theme.Highlight, Decoration.Bold);
+
         for (int i = 0; i < engine.Content.Count; i++)
         {
             string line = engine.Content[i];
             var spans = new List<Text>();
-            if (i == engine.CursorLine)
+
+            for (int j = 0; j <= line.Length; j++)
             {
-                if (engine.CursorCol < line.Length)
-                {
-                    spans.Add(new Text(line[..engine.CursorCol], theme.GetStyle("foreground")));
-                    spans.Add(new Text(line[engine.CursorCol].ToString(), new Style(theme.Background, theme.Accent, Decoration.Bold)));
-                    spans.Add(new Text(line[(engine.CursorCol + 1)..], theme.GetStyle("foreground")));
-                }
-                else
-                {
-                    spans.Add(new Text(line, theme.GetStyle("foreground")));
-                    spans.Add(new Text(" ", new Style(theme.Background, theme.Accent, Decoration.Bold)));
-                }
+                bool isCursor = i == engine.CursorLine && j == engine.CursorCol;
+                bool isVisual = engine.IsInVisualSelection(i, j);
+                char c = j < line.Length ? line[j] : ' ';
+
+                if (j == line.Length && !isCursor && !isVisual) continue;
+
+                var style = isCursor ? cursorStyle : (isVisual ? visualStyle : theme.GetStyle("foreground"));
+                spans.Add(new Text(c.ToString(), style));
             }
-            else
-            {
-                spans.Add(new Text(line, theme.GetStyle("foreground")));
-            }
+
             rows.Add(new InlineSpans(spans));
         }
 
@@ -107,7 +100,7 @@ public static class VimLessonScreen
     private static Style GetModeStyle(VimMode mode, ThemeColors theme) => mode switch
     {
         VimMode.Insert => theme.GetStyle("success"),
-        VimMode.Visual => theme.GetStyle("warning"),
+        VimMode.Visual or VimMode.VisualLine => theme.GetStyle("warning"),
         VimMode.Command => theme.GetStyle("accent"),
         _ => theme.GetStyle("foreground")
     };

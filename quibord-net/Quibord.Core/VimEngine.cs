@@ -9,6 +9,7 @@ public enum VimMode
     Normal,
     Insert,
     Visual,
+    VisualLine,
     Command,
     Search
 }
@@ -24,6 +25,8 @@ public class VimEngine
     
     public string CommandBuffer { get; set; } = string.Empty;
     public string Clipboard { get; set; } = string.Empty;
+    
+    public (int Line, int Col)? VisualStart { get; set; }
     
     public char? PendingCommand { get; set; }
     public (char Operator, char Type)? PendingTextObject { get; set; }
@@ -57,9 +60,7 @@ public class VimEngine
         if (_undoStack.TryPop(out var state))
         {
             _redoStack.Push(new EditorState(Content.ToList(), CursorLine, CursorCol));
-            Content = state.Content;
-            CursorLine = state.CursorLine;
-            CursorCol = state.CursorCol;
+            Content = state.Content; CursorLine = state.CursorLine; CursorCol = state.CursorCol;
         }
     }
 
@@ -68,9 +69,7 @@ public class VimEngine
         if (_redoStack.TryPop(out var state))
         {
             _undoStack.Push(new EditorState(Content.ToList(), CursorLine, CursorCol));
-            Content = state.Content;
-            CursorLine = state.CursorLine;
-            CursorCol = state.CursorCol;
+            Content = state.Content; CursorLine = state.CursorLine; CursorCol = state.CursorCol;
         }
     }
 
@@ -78,6 +77,7 @@ public class VimEngine
     {
         if (Mode == VimMode.Insert) HandleInsertInput(c);
         else if (Mode == VimMode.Normal) HandleNormalInput(c);
+        else if (Mode == VimMode.Visual || Mode == VimMode.VisualLine) HandleVisualInput(c);
     }
 
     private void HandleInsertInput(char c)
@@ -141,20 +141,69 @@ public class VimEngine
             case 'd': PendingCommand = 'd'; break;
             case 'c': PendingCommand = 'c'; break;
             case 'y': PendingCommand = 'y'; break;
+            case 'v': Mode = VimMode.Visual; VisualStart = (CursorLine, CursorCol); break;
+            case 'V': Mode = VimMode.VisualLine; VisualStart = (CursorLine, 0); break;
             case 'u': Undo(); break;
             case '\u0012': Redo(); break;
             case ':': Mode = VimMode.Command; break;
         }
     }
 
+    private void HandleVisualInput(char c)
+    {
+        if (c == '\u001b') { Mode = VimMode.Normal; VisualStart = null; return; }
+
+        switch (c) {
+            case 'h': MoveCursor(0, -1); break;
+            case 'j': MoveCursor(1, 0); break;
+            case 'k': MoveCursor(-1, 0); break;
+            case 'l': MoveCursor(0, 1); break;
+            case 'w': MoveToNextWord(); break;
+            case 'b': MoveToPrevWord(); break;
+            case 'e': MoveToEndOfWord(); break;
+            case 'd': ExecuteVisualOperation('d'); break;
+            case 'c': ExecuteVisualOperation('c'); break;
+            case 'y': ExecuteVisualOperation('y'); break;
+        }
+    }
+
+    private void ExecuteVisualOperation(char op)
+    {
+        if (!VisualStart.HasValue) return;
+        
+        var (sLine, sCol) = VisualStart.Value;
+        var (eLine, eCol) = (CursorLine, CursorCol);
+
+        // Normalize range
+        if (sLine > eLine || (sLine == eLine && sCol > eCol))
+        {
+            (sLine, eLine) = (eLine, sLine);
+            (sCol, eCol) = (eCol, sCol);
+        }
+
+        if (Mode == VimMode.VisualLine)
+        {
+            sCol = 0; eCol = Content[eLine].Length;
+        }
+        else
+        {
+            eCol++; // Include char under cursor
+        }
+
+        SaveUndoState();
+        var range = new TextObjectRange(sLine, sCol, eLine, eCol, true);
+        ExecuteRangeOperation(op, range);
+        
+        Mode = VimMode.Normal;
+        VisualStart = null;
+    }
+
     private void HandleTextObject(char op, char iOrA, char typeChar)
     {
         var type = TextObjectFinder.FromChars(iOrA, typeChar);
         if (!type.HasValue) return;
-
         var range = TextObjectFinder.Find(Content, CursorLine, CursorCol, type.Value);
         if (range == null) return;
-
         SaveUndoState();
         ExecuteRangeOperation(op, range);
     }
@@ -164,15 +213,18 @@ public class VimEngine
         if (range.StartLine == range.EndLine)
         {
             string line = Content[range.StartLine];
-            Clipboard = line.Substring(range.StartCol, range.EndCol - range.StartCol);
-            
+            int len = Math.Min(range.EndCol, line.Length) - range.StartCol;
+            if (len <= 0) return;
+
+            Clipboard = line.Substring(range.StartCol, len);
             if (op == 'd' || op == 'c')
             {
-                Content[range.StartLine] = line.Remove(range.StartCol, range.EndCol - range.StartCol);
+                Content[range.StartLine] = line.Remove(range.StartCol, len);
                 CursorCol = range.StartCol;
                 if (op == 'c') Mode = VimMode.Insert;
             }
         }
+        // Multi-line support could be added here
     }
 
     private void HandlePendingCommand(char pending, char motion)
@@ -208,8 +260,7 @@ public class VimEngine
         string text = Content[CursorLine];
         if (CursorCol >= text.Length) return;
         int next = text.IndexOf(' ', CursorCol);
-        if (next != -1)
-        {
+        if (next != -1) {
             while (next < text.Length && text[next] == ' ') next++;
             CursorCol = Math.Min(next, text.Length - 1);
         }
@@ -232,5 +283,33 @@ public class VimEngine
         int next = text.IndexOf(' ', CursorCol + 1);
         if (next != -1) CursorCol = next - 1;
         else CursorCol = text.Length - 1;
+    }
+
+    public bool IsInVisualSelection(int line, int col)
+    {
+        if (!VisualStart.HasValue) return false;
+        
+        var (sLine, sCol) = VisualStart.Value;
+        var (eLine, eCol) = (CursorLine, CursorCol);
+
+        if (sLine > eLine || (sLine == eLine && sCol > eCol))
+        {
+            (sLine, eLine) = (eLine, sLine);
+            (sCol, eCol) = (eCol, sCol);
+        }
+
+        if (Mode == VimMode.VisualLine)
+        {
+            return line >= sLine && line <= eLine;
+        }
+
+        if (line < sLine || line > eLine) return false;
+        if (line > sLine && line < eLine) return true;
+        
+        if (sLine == eLine) return col >= sCol && col <= eCol;
+        if (line == sLine) return col >= sCol;
+        if (line == eLine) return col <= eCol;
+        
+        return false;
     }
 }

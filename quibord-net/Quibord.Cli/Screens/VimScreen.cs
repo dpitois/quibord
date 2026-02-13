@@ -41,28 +41,26 @@ public static class VimScreen
     private static Panel CreateEditorPanel(VimEngine engine, ThemeColors theme)
     {
         var rows = new List<IRenderable>();
+        var visualStyle = new Style(theme.Background, theme.Accent);
+        var cursorStyle = new Style(theme.Background, theme.Highlight, Decoration.Bold);
+
         for (int i = 0; i < engine.Content.Count; i++)
         {
             string line = engine.Content[i];
             var spans = new List<Text>();
-            if (i == engine.CursorLine)
+
+            for (int j = 0; j <= line.Length; j++)
             {
-                if (engine.CursorCol < line.Length)
-                {
-                    spans.Add(new Text(line[..engine.CursorCol], theme.GetStyle("foreground")));
-                    spans.Add(new Text(line[engine.CursorCol].ToString(), new Style(theme.Background, theme.Accent, Decoration.Bold)));
-                    spans.Add(new Text(line[(engine.CursorCol + 1)..], theme.GetStyle("foreground")));
-                }
-                else
-                {
-                    spans.Add(new Text(line, theme.GetStyle("foreground")));
-                    spans.Add(new Text(" ", new Style(theme.Background, theme.Accent, Decoration.Bold)));
-                }
+                bool isCursor = i == engine.CursorLine && j == engine.CursorCol;
+                bool isVisual = engine.IsInVisualSelection(i, j);
+                char c = j < line.Length ? line[j] : ' ';
+
+                if (j == line.Length && !isCursor && !isVisual) continue;
+
+                var style = isCursor ? cursorStyle : (isVisual ? visualStyle : theme.GetStyle("foreground"));
+                spans.Add(new Text(c.ToString(), style));
             }
-            else
-            {
-                spans.Add(new Text(line, theme.GetStyle("foreground")));
-            }
+
             rows.Add(new InlineSpans(spans));
         }
 
@@ -75,7 +73,7 @@ public static class VimScreen
     private static Style GetModeStyle(VimMode mode, ThemeColors theme) => mode switch
     {
         VimMode.Insert => theme.GetStyle("success"),
-        VimMode.Visual => theme.GetStyle("warning"),
+        VimMode.Visual or VimMode.VisualLine => theme.GetStyle("warning"),
         VimMode.Command => theme.GetStyle("accent"),
         _ => theme.GetStyle("foreground")
     };
