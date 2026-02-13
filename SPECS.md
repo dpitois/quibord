@@ -24,7 +24,7 @@
 
 ### 1.3 Key Features
 - Visual QWERTY keyboard display with real-time feedback
-- Structured lessons (30 levels: 10 QWERTY + 20 Vim)
+- Structured lessons (20 levels: 2 QWERTY + 18 Vim)
 - Multiple training modes (words, code, Vim motions, combined)
 - Statistics tracking (WPM, accuracy, problematic keys)
 - Vim cheat sheet integration

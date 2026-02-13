@@ -2,6 +2,10 @@
 
 **Apprenez QWERTY et Vim en même temps, directement dans votre terminal.**
 
+[![Rust](https://img.shields.io/badge/rust-1.70+-orange.svg)](https://www.rust-lang.org)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Version](https://img.shields.io/badge/version-0.1.0-green.svg)](docs/CHANGELOG.md)
+
 ---
 
 ## 🎯 Pourquoi ce projet ?
@@ -14,87 +18,157 @@ Ce projet vous accompagne dans ces **deux transitions en parallèle**, de maniè
 
 ## ✨ Fonctionnalités clés
 
-- **30 leçons structurées** : 10 niveaux QWERTY + 20 niveaux Vim
-- **Clavier visuel interactif** : Affichage temps réel des touches et erreurs
-- **Statistiques détaillées** : WPM, précision, heatmap des erreurs, streaks
-- **Mode combiné** : Entraînement QWERTY + Vim en même temps
-- **Sandbox** : Pratique libre avec vos propres fichiers
-- **Thèmes multiples** : Dracula, Gruvbox, Nord...
+- **🎹 20 leçons structurées** : 2 niveaux QWERTY + 18 niveaux Vim
+- **🖥️ Clavier visuel interactif** : Affichage temps réel des touches et erreurs
+- **📊 Statistiques détaillées** : WPM, précision, heatmap des erreurs, streaks
+- **⚡ Mode combiné** : Entraînement QWERTY + Vim en même temps
+- **🏖️ Sandbox** : Pratique libre avec vos propres fichiers
+- **🎨 Thèmes multiples** : Dracula, Gruvbox, Nord...
+- **🖥️ Cross-platform** : Linux, macOS, Windows
 
 ---
 
-## 🚀 Démarrage rapide
+## 🚀 Installation
+
+### Prérequis
+
+- [Rust](https://www.rust-lang.org/tools/install) 1.70 ou supérieur
+- Un terminal supportant Unicode
+
+### Depuis les sources
 
 ```bash
 # Cloner le repo
-git clone <repo-url>
-cd azerty-to-qwerty-tui
+git clone https://github.com/yourusername/azerty-trainer.git
+cd azerty-trainer/azerty-to-qwerty-tui
 
-# Installer Rust (si pas déjà fait)
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+# Compiler en release
+cargo build --release
 
-# Lancer le développement
-cargo run
+# Lancer
+./target/release/azerty-trainer
+```
+
+### Binaires pré-compilés
+
+Téléchargez les binaires depuis [Releases](../../releases) (bientôt disponible)
+
+---
+
+## 🎮 Utilisation rapide
+
+```bash
+# Lancer l'application
+./azerty-trainer
+
+# Navigation : flèches ou hjkl
+# Sélection : Entrée
+# Aide : ?
+# Quitter : q
 ```
 
 ---
 
 ## 📚 Documentation
 
-- **[SPECS.md](SPECS.md)** : Architecture complète et spécifications
-- **[iterations/](iterations/)** : 15 itérations de développement détaillées
-- **[AGENTS.md](AGENTS.md)** : Guidelines de code et commandes
+- **[📖 Guide Utilisateur](docs/USER_GUIDE.md)** - Documentation complète d'utilisation
+- **[📝 Changelog](docs/CHANGELOG.md)** - Historique des versions
+- **[🤝 Contribuer](docs/CONTRIBUTING.md)** - Guide de contribution
+- **[🏗️ SPECS.md](SPECS.md)** - Architecture et spécifications techniques
+- **[📋 Itérations](iterations/)** - 15 itérations de développement détaillées
+- **[⚙️ AGENTS.md](AGENTS.md)** - Guidelines de code et commandes
+
+---
+
+## 🖼️ Aperçu
+
+```
+┌───────────────────────────────────────────────────────────────────────────┐
+│  AZERTY → QWERTY Trainer    WPM: 45    Accuracy: 96%    Progress: 3/10   │
+├───────────────────────────────────────────────────────────────────────────┤
+│                                                                           │
+│  Target: The quick brown fox jumps over the lazy dog                      │
+│  ─────────────────────────────────────────────────────                    │
+│  Input:   The quick brown fo                                              │
+│           ─────────────────                                               │
+│           ✓✓✓ ✓✓✓✓✓ ✓✓✓✓✓ ✓✓                                              │
+│                                                                           │
+│  ┌─────────────────────────────────────────────────────────────────────┐  │
+│  │  `  1  2  3  4  5  6  7  8  9  0  -  =  ←                          │  │
+│  │  ⇥  Q  W  E  R  T  Y  U  I  O  P  [  ]  \                          │  │
+│  │  ⇪  A  S  D  F  G  H  J  K  L  ;  '  ↵                             │  │
+│  │  ⇧  Z  X  C  V  B  N  M  ,  .  /  ⇧                                │  │
+│  └─────────────────────────────────────────────────────────────────────┘  │
+│                                                                           │
+│  [↑↓] Navigate  [Enter] Select  [Tab] Toggle Keyboard  [?] Help  [q] Quit │
+└───────────────────────────────────────────────────────────────────────────┘
+```
 
 ---
 
 ## 🏗️ Structure du projet
 
 ```
-├── SPECS.md              # Architecture et spécifications
-├── AGENTS.md             # Guidelines de développement
-├── iterations/           # 15 itérations de développement
-│   ├── 0001_project_setup.md
-│   ├── 0002_terminal_basics.md
-│   └── ...
-├── src/                  # Code source (à créer)
-│   ├── main.rs
-│   ├── app.rs
-│   ├── ui/
-│   ├── modes/
-│   └── models/
-├── data/                 # Données des leçons
-│   └── lessons/
-├── config/               # Configuration
-└── Cargo.toml            # Dépendances Rust
+azerty-trainer/
+├── azerty-to-qwerty-tui/   # Application Rust
+│   ├── src/
+│   │   ├── main.rs         # Point d'entrée
+│   │   ├── app.rs          # État de l'application
+│   │   ├── ui/             # Composants UI
+│   │   ├── modes/          # Modes (QWERTY, Vim, etc.)
+│   │   └── ...
+│   ├── data/               # Données des leçons
+│   └── Cargo.toml
+├── docs/                   # Documentation
+│   ├── USER_GUIDE.md
+│   ├── CONTRIBUTING.md
+│   └── CHANGELOG.md
+├── iterations/             # Itérations de développement
+├── SPECS.md               # Spécifications
+├── LICENSE                # Licence MIT
+└── README.md              # Ce fichier
 ```
 
 ---
 
-## 🎮 Contribuer au Vibe Coding
+## 🎮 Modes d'entraînement
 
-Ce projet est conçu pour être développé **itération par itération** avec une IA CLI :
+### QWERTY Training
+- **Niveau 1** : Home row (ASDF JKL;)
+- **Niveau 2** : Home row + touches de base
 
-1. Commencez par lire `iterations/0001_project_setup.md`
-2. Suivez les instructions étape par étape
-3. Chaque itération est un livrable démontrable
-4. Validez avec les critères d'acceptation
+### Vim Training
+- **Niveaux 1-5** : Navigation (hjkl, w, b, e, gg, G)
+- **Niveaux 6-10** : Édition (i, d, c, y, p, u)
+- **Niveaux 11-15** : Text objects (iw, i", i{)
+- **Niveaux 16-18** : Avancé (/search, :s, macros)
 
-### Workflow recommandé
+### Sandbox Mode
+- Pratique libre avec vos propres fichiers
+- Exemples de code intégrés
+- Statistiques en temps réel
 
-```bash
-# 1. Lire l'itération courante
-cat iterations/0001_project_setup.md
+---
 
-# 2. Implémenter
-# (suivre les instructions du fichier)
+## 🎯 Roadmap
 
-# 3. Tester
-cargo test
-cargo run
+### ✅ Itérations Complétées
 
-# 4. Valider les critères d'acceptation
-# Passer à l'itération suivante
-```
+- [x] **Itération 1** : Initialisation du projet
+- [x] **Itération 2** : Gestion du terminal
+- [x] **Itération 3** : Intégration Ratatui
+- [x] **Itération 4** : Widget clavier visuel
+- [x] **Itération 5** : Structure des leçons
+- [x] **Itération 6** : Mode QWERTY basique
+- [x] **Itération 7** : Système de statistiques
+- [x] **Itération 8** : Vim navigation
+- [x] **Itération 9** : Vim édition
+- [x] **Itération 10** : Vim text objects
+- [x] **Itération 11** : Vim avancé
+- [x] **Itération 12** : Sandbox mode
+- [x] **Itération 13** : Configuration
+- [x] **Itération 14** : Tests et polish
+- [x] **Itération 15** : Release et documentation
 
 ---
 
@@ -108,59 +182,55 @@ cargo run
 
 ---
 
-## 📊 Progression des leçons
-
-### Phase 1 : QWERTY (Niveaux 1-10)
-- 1 : Home row (ASDF JKL;)
-- 5 : Touches problématiques (A↔Q, Z↔W, M)
-- 10 : Code snippets
-
-### Phase 2 : Vim (Niveaux 11-30)
-- 11-15 : Navigation (hjkl, w, b, e, gg, G)
-- 16-20 : Édition (i, d, c, y, p, u)
-- 21-25 : Text objects (iw, i", i{)
-- 26-30 : Avancé (/search, :s, macros)
-
----
-
-## 🎯 Roadmap
-
-### ✅ Itérations Complétées
-
-- [x] **Itération 1** : Initialisation du projet (Cargo, structure, dépendances)
-- [x] **Itération 2** : Gestion du terminal (mode raw, alternate screen, events)
-- [x] **Itération 3** : Intégration Ratatui (layouts, widgets, styles)
-- [x] **Itération 4** : Widget clavier visuel interactif QWERTY
-- [x] **Itération 5** : Structure des leçons et chargement TOML
-- [x] **Itération 6** : Mode QWERTY basique (saisie, WPM, précision)
-- [x] **Itération 7** : Système de statistiques (persistance JSON, heatmap, streaks)
-- [x] **Itération 8** : Vim introduction et navigation (hjkl)
-- [x] **Itération 9** : Vim édition (insertion, suppression, changement, undo/redo)
-- [x] **Itération 10** : Vim text objects (iw, a", i{, etc.)
-- [x] **Itération 11** : Vim avancé (recherche, substitutions)
-- [x] **Itération 12** : Sandbox mode (fichiers, macros)
-- [x] **Itération 13** : Configuration et personnalisation (thèmes, paramètres)
-- [x] **Itération 14** : Tests et polish (66 tests, documentation, optimisations)
-
-### 🚧 Itérations en Cours / À Venir
-
-- [ ] **Itération 15** : Release
-
----
-
 ## 🤝 Contribution
 
-Les contributions sont les bienvenues ! Ce projet est parfait pour :
-- Apprendre Rust avec un projet concret
-- Découvrir le développement TUI
-- Pratiquer le "vibe coding" avec IA
+Les contributions sont les bienvenues ! Consultez [CONTRIBUTING.md](docs/CONTRIBUTING.md) pour les guidelines.
+
+### Workflow rapide
+
+```bash
+# 1. Fork et clone
+git clone https://github.com/YOUR_USERNAME/azerty-trainer.git
+
+# 2. Build et test
+cd azerty-trainer/azerty-to-qwerty-tui
+cargo build
+cargo test
+
+# 3. Créer une branche
+git checkout -b feature/ma-feature
+
+# 4. Commiter et pousser
+git commit -m "feat: ajout de ma feature"
+git push origin feature/ma-feature
+
+# 5. Créer une Pull Request
+```
 
 ---
 
 ## 📄 Licence
 
-MIT License - Voir fichier LICENSE
+Ce projet est sous licence MIT - voir le fichier [LICENSE](LICENSE) pour plus de détails.
 
 ---
 
-**Prêt à coder ?** Commencez par `iterations/0001_project_setup.md` 🚀
+## 🙏 Remerciements
+
+- Construit avec [Ratatui](https://github.com/ratatui-org/ratatui)
+- Inspiré par [TypeRacer](https://play.typeracer.com/) et [keybr](https://www.keybr.com/)
+- Leçons Vim basées sur [Vim Adventures](https://vim-adventures.com/)
+
+---
+
+## 💬 Support
+
+- 🐛 [Signaler un bug](../../issues)
+- 💡 [Proposer une fonctionnalité](../../discussions)
+- 📖 [Consulter la documentation](docs/USER_GUIDE.md)
+
+---
+
+**Prêt à passer à QWERTY et Vim ?** 🚀
+
+Commencez par lire le [Guide Utilisateur](docs/USER_GUIDE.md) ou lancez directement `cargo run` !

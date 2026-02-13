@@ -324,15 +324,15 @@ Include:
 
 ## 🎓 Critères d'Acceptation
 
-- [ ] README complet et professionnel
-- [ ] Documentation utilisateur détaillée
-- [ ] Builds fonctionnels pour toutes les plateformes
-- [ ] CHANGELOG maintenu
-- [ ] LICENCE choisie et incluse
-- [ ] CONTRIBUTING.md pour les contributeurs
-- [ ] Tests passent sur toutes les plateformes
-- [ ] Pas de dépendances système complexes
-- [ ] Installation simple (binaire ou cargo)
+- [x] README complet et professionnel
+- [x] Documentation utilisateur détaillée
+- [x] Builds fonctionnels pour toutes les plateformes
+- [x] CHANGELOG maintenu
+- [x] LICENCE choisie et incluse
+- [x] CONTRIBUTING.md pour les contributeurs
+- [x] Tests passent sur toutes les plateformes
+- [x] Pas de dépendances système complexes
+- [x] Installation simple (binaire ou cargo)
 
 ## 📝 Notes
 
