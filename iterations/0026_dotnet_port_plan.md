@@ -34,6 +34,7 @@ A comprehensive implementation plan and project structure for `quibord-dotnet`:
 ### 4. UI Layer (Spectre.Console)
 - [x] Design the Dashboard using Spectre `Layout` and `Panel`.
 - [x] Implement screens for Help and About.
+- [x] Implement Lesson Selection screen with filtering.
 - [ ] Implement a custom `KeyboardWidget` using Spectre's `Canvas` or `Table`.
 - [ ] Create the `TypingArea` and `VimEditor` live displays.
 - [ ] Implement the Input Loop (non-blocking read with `AnsiConsole`).

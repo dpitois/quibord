@@ -97,6 +97,14 @@ public class LessonManager
 
     public List<Lesson> GetAllLessons() => _lessons.Values.OrderBy(l => l.Level).ToList();
 
+    public List<Lesson> GetQwertyLessons() => _lessons.Values
+        .Where(l => l.Category is LessonCategory.QwertyLetters or LessonCategory.QwertySymbols or LessonCategory.QwertyProblematic or LessonCategory.QwertyWords or LessonCategory.QwertyCode)
+        .OrderBy(l => l.Level).ToList();
+
+    public List<Lesson> GetVimLessons() => _lessons.Values
+        .Where(l => l.Category is LessonCategory.VimNavigation or LessonCategory.VimEditing or LessonCategory.VimTextObjects or LessonCategory.VimAdvanced)
+        .OrderBy(l => l.Level).ToList();
+
     private string GetString(TomlTable table, string key, string defaultValue = "") => 
         table.TryGetValue(key, out var val) ? val?.ToString() ?? defaultValue : defaultValue;
 

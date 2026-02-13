@@ -2,12 +2,14 @@ using Quibord.Core.Models;
 using Quibord.Data;
 using Quibord.Cli.Screens;
 using Spectre.Console;
+using Spectre.Console.Rendering;
 
 namespace Quibord.Cli;
 
 enum AppState
 {
     Dashboard,
+    LessonSelection,
     Help,
     About,
     Quit
@@ -30,6 +32,8 @@ class Program
 
         var selectedCard = SelectedCard.Qwerty;
         var state = AppState.Dashboard;
+        var currentLessons = new List<Lesson>();
+        var selectedLessonIndex = 0;
 
         if (isCheckMode)
         {
@@ -44,10 +48,10 @@ class Program
         {
             while (state != AppState.Quit)
             {
-                Render(state, theme, selectedCard);
+                Render(state, theme, selectedCard, currentLessons, selectedLessonIndex);
 
                 var key = Console.ReadKey(true);
-                (state, selectedCard) = HandleInput(key, state, selectedCard);
+                (state, selectedCard, selectedLessonIndex, currentLessons) = HandleInput(key, state, selectedCard, selectedLessonIndex, currentLessons, lessonManager);
             }
         }
         finally
@@ -58,7 +62,7 @@ class Program
         }
     }
 
-    static void Render(AppState state, ThemeColors theme, SelectedCard selectedCard)
+    static void Render(AppState state, ThemeColors theme, SelectedCard selectedCard, List<Lesson> lessons, int lessonIndex)
     {
         AnsiConsole.Clear();
 
@@ -66,6 +70,9 @@ class Program
         {
             case AppState.Dashboard:
                 AnsiConsole.Write(DashboardScreen.Create(theme, selectedCard));
+                break;
+            case AppState.LessonSelection:
+                AnsiConsole.Write(LessonSelectionScreen.Create(theme, lessons, lessonIndex));
                 break;
             case AppState.Help:
                 AnsiConsole.Write(new Align(HelpScreen.Create(theme), HorizontalAlignment.Center, VerticalAlignment.Middle));
@@ -76,78 +83,106 @@ class Program
         }
     }
 
-    static (AppState NewState, SelectedCard NewSelectedCard) HandleInput(ConsoleKeyInfo key, AppState currentState, SelectedCard selectedCard)
+    static (AppState NewState, SelectedCard NewSelectedCard, int NewLessonIndex, List<Lesson> NewLessons) 
+        HandleInput(ConsoleKeyInfo key, AppState currentState, SelectedCard selectedCard, int lessonIndex, List<Lesson> lessons, LessonManager lessonManager)
     {
         char c = key.KeyChar;
-        
-        if (currentState != AppState.Dashboard)
-        {
-            if (key.Key == ConsoleKey.Escape || c == 'a' || c == '?')
-                return (AppState.Dashboard, selectedCard);
-            return (currentState, selectedCard);
-        }
-
-        // Dashboard Navigation
         var newState = currentState;
         var newSelectedCard = selectedCard;
+        var newLessonIndex = lessonIndex;
+        var newLessons = lessons;
 
-        switch (key.Key)
+        if (currentState == AppState.Dashboard)
         {
-            case ConsoleKey.Q: newState = AppState.Quit; break;
-            case ConsoleKey.A: newState = AppState.About; break;
-            case ConsoleKey.Oem2 when key.Modifiers.HasFlag(ConsoleModifiers.Shift): newState = AppState.Help; break;
-            
-            // Arrows and hjkl
-            case ConsoleKey.LeftArrow:
-            case ConsoleKey.H:
-                newSelectedCard = selectedCard switch
-                {
-                    SelectedCard.Vim => SelectedCard.Qwerty,
-                    SelectedCard.Sandbox => SelectedCard.Combined,
-                    _ => selectedCard
-                };
-                break;
-            case ConsoleKey.RightArrow:
-            case ConsoleKey.L:
-                newSelectedCard = selectedCard switch
-                {
-                    SelectedCard.Qwerty => SelectedCard.Vim,
-                    SelectedCard.Combined => SelectedCard.Sandbox,
-                    _ => selectedCard
-                };
-                break;
-            case ConsoleKey.UpArrow:
-            case ConsoleKey.K:
-                newSelectedCard = selectedCard switch
-                {
-                    SelectedCard.Combined => SelectedCard.Qwerty,
-                    SelectedCard.Sandbox => SelectedCard.Vim,
-                    _ => selectedCard
-                };
-                break;
-            case ConsoleKey.DownArrow:
-            case ConsoleKey.J:
-                newSelectedCard = selectedCard switch
-                {
-                    SelectedCard.Qwerty => SelectedCard.Combined,
-                    SelectedCard.Vim => SelectedCard.Sandbox,
-                    _ => selectedCard
-                };
-                break;
-            
-            // Numbers 1-4
-            case ConsoleKey.D1: newSelectedCard = SelectedCard.Qwerty; break;
-            case ConsoleKey.D2: newSelectedCard = SelectedCard.Vim; break;
-            case ConsoleKey.D3: newSelectedCard = SelectedCard.Combined; break;
-            case ConsoleKey.D4: newSelectedCard = SelectedCard.Sandbox; break;
+            switch (key.Key)
+            {
+                case ConsoleKey.Q: newState = AppState.Quit; break;
+                case ConsoleKey.A: newState = AppState.About; break;
+                case ConsoleKey.Oem2 when key.Modifiers.HasFlag(ConsoleModifiers.Shift): newState = AppState.Help; break;
+                case ConsoleKey.Enter:
+                    if (selectedCard == SelectedCard.Sandbox)
+                    {
+                        // Launch sandbox directly when implemented
+                    }
+                    else
+                    {
+                        newState = AppState.LessonSelection;
+                        newLessons = selectedCard switch {
+                            SelectedCard.Qwerty => lessonManager.GetQwertyLessons(),
+                            SelectedCard.Vim => lessonManager.GetVimLessons(),
+                            SelectedCard.Combined => lessonManager.GetAllLessons().Where(l => l.Category == LessonCategory.Combined).ToList(),
+                            _ => new List<Lesson>()
+                        };
+                        newLessonIndex = 0;
+                    }
+                    break;
+                
+                case ConsoleKey.LeftArrow:
+                case ConsoleKey.H:
+                    newSelectedCard = selectedCard switch {
+                        SelectedCard.Vim => SelectedCard.Qwerty,
+                        SelectedCard.Sandbox => SelectedCard.Combined,
+                        _ => selectedCard
+                    };
+                    break;
+                case ConsoleKey.RightArrow:
+                case ConsoleKey.L:
+                    newSelectedCard = selectedCard switch {
+                        SelectedCard.Qwerty => SelectedCard.Vim,
+                        SelectedCard.Combined => SelectedCard.Sandbox,
+                        _ => selectedCard
+                    };
+                    break;
+                case ConsoleKey.UpArrow:
+                case ConsoleKey.K:
+                    newSelectedCard = selectedCard switch {
+                        SelectedCard.Combined => SelectedCard.Qwerty,
+                        SelectedCard.Sandbox => SelectedCard.Vim,
+                        _ => selectedCard
+                    };
+                    break;
+                case ConsoleKey.DownArrow:
+                case ConsoleKey.J:
+                    newSelectedCard = selectedCard switch {
+                        SelectedCard.Qwerty => SelectedCard.Combined,
+                        SelectedCard.Vim => SelectedCard.Sandbox,
+                        _ => selectedCard
+                    };
+                    break;
+                case ConsoleKey.D1: newSelectedCard = SelectedCard.Qwerty; break;
+                case ConsoleKey.D2: newSelectedCard = SelectedCard.Vim; break;
+                case ConsoleKey.D3: newSelectedCard = SelectedCard.Combined; break;
+                case ConsoleKey.D4: newSelectedCard = SelectedCard.Sandbox; break;
+            }
+            if (c == 'a') newState = AppState.About;
+            if (c == '?') newState = AppState.Help;
+            if (c == 'q') newState = AppState.Quit;
+        }
+        else if (currentState == AppState.LessonSelection)
+        {
+            switch (key.Key)
+            {
+                case ConsoleKey.Escape: newState = AppState.Dashboard; break;
+                case ConsoleKey.UpArrow:
+                case ConsoleKey.K:
+                    newLessonIndex = Math.Max(0, lessonIndex - 1);
+                    break;
+                case ConsoleKey.DownArrow:
+                case ConsoleKey.J:
+                    newLessonIndex = Math.Min(lessons.Count - 1, lessonIndex + 1);
+                    break;
+                case ConsoleKey.Enter:
+                    // TODO: Launch lesson
+                    break;
+            }
+        }
+        else // Help or About
+        {
+            if (key.Key == ConsoleKey.Escape || c == 'a' || c == '?')
+                newState = AppState.Dashboard;
         }
 
-        // Support for KeyChar fallback for '?' and other chars if needed
-        if (c == 'a') newState = AppState.About;
-        if (c == '?') newState = AppState.Help;
-        if (c == 'q') newState = AppState.Quit;
-
-        return (newState, newSelectedCard);
+        return (newState, newSelectedCard, newLessonIndex, newLessons);
     }
 
     static string FindLessonsPath()
@@ -157,6 +192,10 @@ class Program
         {
             var potentialPath = Path.Combine(currentDir.FullName, "quibord-rs", "data", "lessons");
             if (Directory.Exists(potentialPath)) return potentialPath;
+            
+            potentialPath = Path.Combine(currentDir.FullName, "data", "lessons");
+            if (Directory.Exists(potentialPath)) return potentialPath;
+
             currentDir = currentDir.Parent;
         }
         return "";
