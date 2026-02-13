@@ -32,7 +32,8 @@ A comprehensive implementation plan and project structure for `quibord-dotnet`:
 - [ ] Translate typing validation logic (correct/error detection).
 
 ### 4. UI Layer (Spectre.Console)
-- [ ] Design the Dashboard using Spectre `Layout` and `Panel`.
+- [x] Design the Dashboard using Spectre `Layout` and `Panel`.
+- [x] Implement screens for Help and About.
 - [ ] Implement a custom `KeyboardWidget` using Spectre's `Canvas` or `Table`.
 - [ ] Create the `TypingArea` and `VimEditor` live displays.
 - [ ] Implement the Input Loop (non-blocking read with `AnsiConsole`).
