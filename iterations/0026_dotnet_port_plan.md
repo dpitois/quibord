@@ -39,7 +39,7 @@ A comprehensive implementation plan and project structure for `quibord-dotnet`:
 - [x] Implement Lesson Selection screen with filtering.
 - [x] Implement a custom `KeyboardWidget` inheriting from `Renderable`.
 - [x] Create the `QwertyScreen` with live text highlighting.
-- [ ] Create the `VimEditor` live display.
+- [x] Create the `VimEditor` live display.
 - [x] Implement the Application State Machine and Input Loop.
 
 ### 5. Audio & Polish

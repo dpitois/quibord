@@ -16,16 +16,13 @@ public static class VimScreen
                 new Layout("StatusBar").Size(1)
             );
 
-        // 1. Header
         layout["Header"].Update(
             new Panel(new Text(title, theme.GetStyle("header")).Centered())
                 .BorderColor(theme.Secondary).RoundedBorder()
         );
 
-        // 2. Editor Content
         layout["Editor"].Update(CreateEditorPanel(engine, theme));
 
-        // 3. Status Bar
         string modeStr = engine.Mode.ToString().ToUpper();
         string posStr = $"LN {engine.CursorLine + 1}, COL {engine.CursorCol + 1}";
         string pendingStr = engine.PendingCommand.HasValue ? $" -- {engine.PendingCommand} --" : "";
@@ -36,7 +33,6 @@ public static class VimScreen
             new Text(pendingStr, theme.GetStyle("warning")),
             new Text(posStr, theme.GetStyle("secondary")).RightJustified()
         );
-        
         layout["StatusBar"].Update(grid);
 
         return layout;
@@ -45,15 +41,12 @@ public static class VimScreen
     private static Panel CreateEditorPanel(VimEngine engine, ThemeColors theme)
     {
         var rows = new List<IRenderable>();
-        
         for (int i = 0; i < engine.Content.Count; i++)
         {
             string line = engine.Content[i];
             var spans = new List<Text>();
-
             if (i == engine.CursorLine)
             {
-                // Render line with cursor
                 if (engine.CursorCol < line.Length)
                 {
                     spans.Add(new Text(line[..engine.CursorCol], theme.GetStyle("foreground")));
@@ -62,7 +55,6 @@ public static class VimScreen
                 }
                 else
                 {
-                    // Cursor at the end of line
                     spans.Add(new Text(line, theme.GetStyle("foreground")));
                     spans.Add(new Text(" ", new Style(theme.Background, theme.Accent, Decoration.Bold)));
                 }
@@ -71,7 +63,6 @@ public static class VimScreen
             {
                 spans.Add(new Text(line, theme.GetStyle("foreground")));
             }
-
             rows.Add(new InlineSpans(spans));
         }
 
