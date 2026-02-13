@@ -1,4 +1,5 @@
 using Quibord.Core.Models;
+using Quibord.Core.Engine;
 using Quibord.Data;
 using Quibord.Cli.Screens;
 using Spectre.Console;
@@ -10,6 +11,7 @@ enum AppState
 {
     Dashboard,
     LessonSelection,
+    Qwerty,
     Help,
     About,
     Quit
@@ -34,6 +36,7 @@ class Program
         var state = AppState.Dashboard;
         var currentLessons = new List<Lesson>();
         var selectedLessonIndex = 0;
+        QwertyEngine? qwertyEngine = null;
 
         if (isCheckMode)
         {
@@ -48,10 +51,11 @@ class Program
         {
             while (state != AppState.Quit)
             {
-                Render(state, theme, selectedCard, currentLessons, selectedLessonIndex);
+                Render(state, theme, selectedCard, currentLessons, selectedLessonIndex, qwertyEngine);
 
                 var key = Console.ReadKey(true);
-                (state, selectedCard, selectedLessonIndex, currentLessons) = HandleInput(key, state, selectedCard, selectedLessonIndex, currentLessons, lessonManager);
+                (state, selectedCard, selectedLessonIndex, currentLessons, qwertyEngine) = 
+                    HandleInput(key, state, selectedCard, selectedLessonIndex, currentLessons, qwertyEngine, lessonManager);
             }
         }
         finally
@@ -62,7 +66,7 @@ class Program
         }
     }
 
-    static void Render(AppState state, ThemeColors theme, SelectedCard selectedCard, List<Lesson> lessons, int lessonIndex)
+    static void Render(AppState state, ThemeColors theme, SelectedCard selectedCard, List<Lesson> lessons, int lessonIndex, QwertyEngine? qwertyEngine)
     {
         AnsiConsole.Clear();
 
@@ -74,6 +78,10 @@ class Program
             case AppState.LessonSelection:
                 AnsiConsole.Write(LessonSelectionScreen.Create(theme, lessons, lessonIndex));
                 break;
+            case AppState.Qwerty:
+                if (qwertyEngine != null)
+                    AnsiConsole.Write(QwertyScreen.Create(theme, qwertyEngine));
+                break;
             case AppState.Help:
                 AnsiConsole.Write(new Align(HelpScreen.Create(theme), HorizontalAlignment.Center, VerticalAlignment.Middle));
                 break;
@@ -83,14 +91,15 @@ class Program
         }
     }
 
-    static (AppState NewState, SelectedCard NewSelectedCard, int NewLessonIndex, List<Lesson> NewLessons) 
-        HandleInput(ConsoleKeyInfo key, AppState currentState, SelectedCard selectedCard, int lessonIndex, List<Lesson> lessons, LessonManager lessonManager)
+    static (AppState NewState, SelectedCard NewSelectedCard, int NewLessonIndex, List<Lesson> NewLessons, QwertyEngine? NewQwertyEngine) 
+        HandleInput(ConsoleKeyInfo key, AppState currentState, SelectedCard selectedCard, int lessonIndex, List<Lesson> lessons, QwertyEngine? qwertyEngine, LessonManager lessonManager)
     {
         char c = key.KeyChar;
         var newState = currentState;
         var newSelectedCard = selectedCard;
         var newLessonIndex = lessonIndex;
         var newLessons = lessons;
+        var newQwertyEngine = qwertyEngine;
 
         if (currentState == AppState.Dashboard)
         {
@@ -172,8 +181,38 @@ class Program
                     newLessonIndex = Math.Min(lessons.Count - 1, lessonIndex + 1);
                     break;
                 case ConsoleKey.Enter:
-                    // TODO: Launch lesson
+                    if (lessons.Count > lessonIndex)
+                    {
+                        newState = AppState.Qwerty; // Assume Qwerty for now
+                        newQwertyEngine = new QwertyEngine(lessons[lessonIndex]);
+                    }
                     break;
+            }
+        }
+        else if (currentState == AppState.Qwerty && newQwertyEngine != null)
+        {
+            if (key.Key == ConsoleKey.Escape)
+            {
+                newState = AppState.LessonSelection;
+            }
+            else if (key.Key == ConsoleKey.Backspace)
+            {
+                newQwertyEngine.HandleBackspace();
+            }
+            else if (key.Key == ConsoleKey.Enter && newQwertyEngine.IsComplete)
+            {
+                if (!newQwertyEngine.NextExercise())
+                {
+                    newState = AppState.LessonSelection;
+                }
+            }
+            else if (key.Key == ConsoleKey.R && newQwertyEngine.IsComplete)
+            {
+                newQwertyEngine.ResetCurrentExercise();
+            }
+            else if (!char.IsControl(c))
+            {
+                newQwertyEngine.HandleInput(c);
             }
         }
         else // Help or About
@@ -182,7 +221,7 @@ class Program
                 newState = AppState.Dashboard;
         }
 
-        return (newState, newSelectedCard, newLessonIndex, newLessons);
+        return (newState, newSelectedCard, newLessonIndex, newLessons, newQwertyEngine);
     }
 
     static string FindLessonsPath()
