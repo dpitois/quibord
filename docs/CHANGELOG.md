@@ -7,13 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-- Placeholder for upcoming features
+### Changed
+- Project renamed from "AZERTY → QWERTY + Vim Trainer" to **Quibord**.
+- Binary renamed to `quibord-rs`.
+- Configuration directory moved to `quibord-rs`.
 
 ## [0.1.0] - 2024-XX-XX
 
 ### Added
-- Initial release of AZERTY → QWERTY + Vim Trainer
+- Initial release of Quibord (formerly AZERTY → QWERTY + Vim Trainer)
 - **QWERTY Training Module**
   - Progressive typing lessons (10 levels)
   - Home row, top row, bottom row exercises

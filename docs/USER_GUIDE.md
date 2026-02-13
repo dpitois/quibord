@@ -1,6 +1,6 @@
 # User Guide
 
-Complete guide for using AZERTY → QWERTY + Vim Trainer.
+Complete guide for using Quibord (quibord-rs).
 
 ## Table of Contents
 
@@ -25,7 +25,7 @@ When you first launch the application, you'll see the main menu with several opt
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│  AZERTY → QWERTY Trainer          v0.1.0                    │
+│  Quibord                          v0.1.0                    │
 ├─────────────────────────────────────────────────────────────┤
 │                                                             │
 │  > QWERTY Training                                          │
@@ -304,9 +304,9 @@ Customize the application to your preferences.
 
 ### Configuration File Location
 
-- **Linux**: `~/.config/azerty-trainer/config.toml`
-- **macOS**: `~/Library/Application Support/azerty-trainer/config.toml`
-- **Windows**: `%APPDATA%\azerty-trainer\config.toml`
+- **Linux**: `~/.config/quibord-rs/config.toml`
+- **macOS**: `~/Library/Application Support/quibord-rs/config.toml`
+- **Windows**: `%APPDATA%\quibord-rs\config.toml`
 
 ### Configuration Options
 
@@ -340,6 +340,212 @@ toggle_keyboard = "Tab"
 next_lesson = "n"
 prev_lesson = "p"
 ```
+
+### Available Themes
+
+- `default` - Classic terminal colors
+- `dracula` - Popular dark theme (purple/cyan accents)
+- `gruvbox` - Retro groove theme (warm colors)
+- `nord` - Arctic-inspired theme (blue/cyan)
+- `monokai` - Vibrant syntax highlighting theme
+- `solarized_dark` - Solarized dark variant
+- `solarized_light` - Solarized light variant
+
+### Changing Configuration In-App
+
+1. Select **Configuration** from the main menu
+2. Navigate with arrow keys
+3. Press **Enter** to toggle/change values
+4. Changes are saved automatically
+
+---
+
+## Tips for Success
+
+### QWERTY Transition Strategy
+
+**Week 1-2: Foundation**
+- Focus ONLY on QWERTY lessons
+- Don't use Vim yet
+- Master home row positioning
+- Practice 15-20 minutes daily
+
+**Week 3-4: Integration**
+- Continue QWERTY practice
+- Start basic Vim lessons (navigation)
+- Use hjkl instead of arrow keys everywhere
+- Begin combining both skills
+
+**Week 5+: Proficiency**
+- Use combined mode regularly
+- Practice with real code in Sandbox
+- Challenge yourself with faster speeds
+- Review problematic keys from statistics
+
+### Daily Practice Routine
+
+1. **Warm-up** (5 min) - Review previous lesson
+2. **New material** (10 min) - Current lesson focus
+3. **Cool-down** (5 min) - Sandbox free practice
+
+### Maintaining Your Streak
+
+- Set a daily reminder
+- Even 5 minutes counts!
+- Practice at the same time each day
+- Use streak as motivation
+
+### Accuracy Before Speed
+
+- Aim for 95%+ accuracy
+- Speed will come naturally
+- Bad habits are hard to unlearn
+- It's okay to slow down for accuracy
+
+---
+
+## Troubleshooting
+
+### Terminal Display Issues
+
+**Problem**: UI looks broken or misaligned
+
+**Solutions**:
+- Ensure terminal supports Unicode characters
+- Check terminal size (minimum 80 columns x 24 rows)
+- Try a different terminal emulator:
+  - **Linux**: Alacritty, GNOME Terminal, Konsole
+  - **macOS**: iTerm2, Terminal.app
+  - **Windows**: Windows Terminal, Alacritty
+
+### Keyboard Input Not Working
+
+**Problem**: Keys not registering or behaving strangely
+
+**Solutions**:
+- Ensure terminal has focus
+- Disable terminal shortcuts that intercept keys:
+  - iTerm2: Disable "Option key sends +Esc" if problematic
+  - Terminal emulators: Check key binding conflicts
+- Some terminal multiplexers (tmux, screen) may interfere
+
+### Performance Issues
+
+**Problem**: Application feels slow or laggy
+
+**Solutions**:
+- Disable animations in configuration
+- Reduce terminal window size
+- Check for conflicting terminal plugins
+- Ensure Rust is compiled in release mode for production use
+
+### Statistics Not Saving
+
+**Problem**: Progress is lost between sessions
+
+**Solutions**:
+- Check write permissions in config directory
+- Ensure disk has free space
+- Try manually creating the config directory
+
+### Application Won't Start
+
+**Problem**: Crash on startup or won't launch
+
+**Solutions**:
+- Check Rust version: `rustc --version` (need 1.70+)
+- Try debug build for error messages: `cargo run`
+- Check terminal supports raw mode
+- Verify config file syntax if manually edited
+
+---
+
+## FAQ
+
+**Q: Can I use this with AZERTY layout still active?**
+
+A: Yes, but for best results, switch your system to QWERTY before starting. The application reads raw key input, so it works regardless, but practicing with QWERTY layout will build muscle memory faster.
+
+**Q: How long until I'm proficient?**
+
+A: Most users see significant improvement in 2-4 weeks with daily practice:
+- Week 1: Basic QWERTY familiarity
+- Week 2-3: Comfortable typing, starting Vim
+- Week 4+: Building speed and Vim proficiency
+- Month 2-3: Full proficiency for most users
+
+**Q: Can I add my own lessons?**
+
+A: Yes! Create TOML files in the lessons directory following the existing format:
+
+```toml
+id = "custom_lesson_1"
+level = 11
+title = "My Custom Lesson"
+description = "Practice with custom content"
+
+[[exercises]]
+id = "ex1"
+type = "typing"
+text = "Your custom text here"
+target_wpm = 50
+
+[[exercises]]
+id = "ex2"
+type = "vim"
+description = "Practice Vim command"
+initial_state = "your code"
+commands = ["dw", "ciw"]
+```
+
+**Q: Will this work with my IDE?**
+
+A: The application is standalone, but the skills transfer directly:
+- QWERTY: Works with any editor
+- Vim: Enable Vim mode in VS Code, IntelliJ, etc.
+- Combined: Use Vim extension with your IDE
+
+**Q: Can I reset my progress?**
+
+A: Yes, delete or rename the statistics file:
+- **Linux/macOS**: `~/.local/share/quibord-rs/stats.json`
+- **Windows**: `%APPDATA%\quibord-rs\stats.json`
+
+**Q: How do I report a bug?**
+
+A: Open an issue on GitHub with:
+- Your operating system
+- Terminal emulator name and version
+- Rust version (`rustc --version`)
+- Steps to reproduce the bug
+- Expected vs actual behavior
+
+**Q: Is there a dark mode?**
+
+A: All themes are optimized for dark terminals. Use themes like `dracula`, `nord`, or `gruvbox` for the best dark mode experience.
+
+**Q: Can I use this for other keyboard layouts?**
+
+A: The application is specifically designed for AZERTY → QWERTY transition. However, the Vim training works regardless of your keyboard layout.
+
+**Q: What's the difference between Sandbox and lessons?**
+
+A: 
+- **Lessons**: Structured learning with specific objectives and exercises
+- **Sandbox**: Free-form practice with your own content or built-in samples
+
+---
+
+## Getting Help
+
+- **In-app help**: Press `?` at any time
+- **GitHub Issues**: Report bugs and request features
+- **Documentation**: See [README.md](../README.md) for overview
+
+---
+
+**Happy typing and Vim-ing!** 🚀
+
 
 ### Available Themes
 

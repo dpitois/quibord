@@ -1,4 +1,4 @@
-# AGENTS.md - AZERTY → QWERTY + Vim Trainer
+# AGENTS.md - Quibord (quibord-rs)
 
 ## Project Overview
 

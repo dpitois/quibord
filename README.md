@@ -1,4 +1,4 @@
-# AZERTY → QWERTY + Vim Trainer
+# Quibord (quibord-rs)
 
 **Apprenez QWERTY et Vim en même temps, directement dans votre terminal.**
 
@@ -12,7 +12,7 @@
 
 Vous êtes développeur français, habitué au clavier AZERTY et à VS Code. Vous souhaitez passer à QWERTY pour le code et découvrir Vim pour votre productivité.
 
-Ce projet vous accompagne dans ces **deux transitions en parallèle**, de manière progressive et structurée.
+Quibord vous accompagne dans ces **deux transitions en parallèle**, de manière progressive et structurée.
 
 ---
 
@@ -39,14 +39,14 @@ Ce projet vous accompagne dans ces **deux transitions en parallèle**, de maniè
 
 ```bash
 # Cloner le repo
-git clone https://github.com/yourusername/azerty-trainer.git
-cd azerty-trainer/azerty-to-qwerty-tui
+git clone https://github.com/yourusername/quibord.git
+cd quibord/quibord-rs
 
 # Compiler en release
 cargo build --release
 
 # Lancer
-./target/release/azerty-trainer
+./target/release/quibord-rs
 ```
 
 ### Binaires pré-compilés
@@ -59,7 +59,7 @@ Téléchargez les binaires depuis [Releases](../../releases) (bientôt disponibl
 
 ```bash
 # Lancer l'application
-./azerty-trainer
+./quibord-rs
 
 # Navigation : flèches ou hjkl
 # Sélection : Entrée
@@ -84,7 +84,7 @@ Téléchargez les binaires depuis [Releases](../../releases) (bientôt disponibl
 
 ```
 ┌───────────────────────────────────────────────────────────────────────────┐
-│  AZERTY → QWERTY Trainer    WPM: 45    Accuracy: 96%    Progress: 3/10   │
+│  Quibord                    WPM: 45    Accuracy: 96%    Progress: 3/10   │
 ├───────────────────────────────────────────────────────────────────────────┤
 │                                                                           │
 │  Target: The quick brown fox jumps over the lazy dog                      │
@@ -109,8 +109,8 @@ Téléchargez les binaires depuis [Releases](../../releases) (bientôt disponibl
 ## 🏗️ Structure du projet
 
 ```
-azerty-trainer/
-├── azerty-to-qwerty-tui/   # Application Rust
+quibord/
+├── quibord-rs/             # Application Rust (TUI)
 │   ├── src/
 │   │   ├── main.rs         # Point d'entrée
 │   │   ├── app.rs          # État de l'application

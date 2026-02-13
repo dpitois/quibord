@@ -1,4 +1,4 @@
-# AZERTY → QWERTY + Vim Trainer
+# Quibord (quibord-rs)
 
 **Type:** Terminal User Interface (TUI) Application  
 **Language:** Rust  
@@ -59,7 +59,7 @@ directories = "5.0"  # For cross-platform config dirs
 
 ### 2.3 Project Structure
 ```
-azerty-to-qwerty-tui/
+quibord-rs/
 ├── Cargo.toml
 ├── config/
 │   └── default.toml          # Default configuration
@@ -286,7 +286,7 @@ pub enum CheatSheetLayout {
 **Layout:**
 ```
 ┌───────────────────────────────────────────────────────────────┐
-│ Header: AZERTY→QWERTY + Vim Trainer    [?] Help  [q] Quit    │
+│ Header: Quibord (quibord-rs)           [?] Help  [q] Quit    │
 ├───────────────────────────────────────────────────────────────┤
 │                                                               │
 │  Global Progress: [████████████████░░░░░░] 72%               │

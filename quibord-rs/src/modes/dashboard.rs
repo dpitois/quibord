@@ -179,7 +179,7 @@ impl Dashboard {
             .borders(Borders::ALL)
             .style(Style::default().fg(theme.foreground));
 
-        let paragraph = Paragraph::new("AZERTY→QWERTY + Vim Trainer")
+        let paragraph = Paragraph::new("Quibord")
             .block(block)
             .alignment(Alignment::Center)
             .style(Style::default().fg(theme.highlight).bold());

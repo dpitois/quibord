@@ -13,7 +13,7 @@ NC='\033[0m' # No Color
 
 # Get version from Cargo.toml
 VERSION=$(grep '^version' Cargo.toml | head -1 | cut -d'"' -f2)
-APP_NAME="azerty-trainer"
+APP_NAME="quibord-rs"
 
 echo -e "${BLUE}═══════════════════════════════════════════════════════════${NC}"
 echo -e "${BLUE}  Building ${APP_NAME} v${VERSION}${NC}"

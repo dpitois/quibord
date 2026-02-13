@@ -51,7 +51,7 @@ pub const MAX_SANDBOX_FILE_SIZE: usize = 1024 * 1024; // 1MB
 pub const CONFIG_FILE_NAME: &str = "config.toml";
 
 /// Default config directory name
-pub const CONFIG_DIR_NAME: &str = "azerty-trainer";
+pub const CONFIG_DIR_NAME: &str = "quibord-rs";
 
 /// Stats file name
 pub const STATS_FILE_NAME: &str = "stats.json";

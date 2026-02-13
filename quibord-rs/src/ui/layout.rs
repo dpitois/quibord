@@ -20,7 +20,7 @@ pub fn render(frame: &mut Frame, highlight_key: Option<char>, recent_errors: Vec
         .split(frame.size());
 
     // Header
-    let header = Paragraph::new("AZERTY → QWERTY Trainer")
+    let header = Paragraph::new("Quibord")
         .style(
             Style::default()
                 .fg(Color::Cyan)

@@ -1,4 +1,4 @@
-# Contributing to AZERTY → QWERTY + Vim Trainer
+# Contributing to Quibord (quibord-rs)
 
 Thank you for your interest in contributing! This document provides guidelines and instructions for contributing to this project.
 
@@ -47,8 +47,8 @@ This project welcomes contributors from all backgrounds. We expect everyone to:
 
 ```bash
 # Fork the repository on GitHub, then:
-git clone https://github.com/YOUR_USERNAME/azerty-trainer.git
-cd azerty-trainer/azerty-to-qwerty-tui
+git clone https://github.com/YOUR_USERNAME/quibord.git
+cd quibord/quibord-rs
 ```
 
 ### 2. Build the Project
@@ -110,7 +110,7 @@ cargo fix --allow-staged
 
 ### Finding Issues
 
-- Check [GitHub Issues](https://github.com/yourusername/azerty-trainer/issues)
+- Check [GitHub Issues](https://github.com/yourusername/quibord/issues)
 - Look for labels: `good first issue`, `help wanted`, `bug`
 - Comment on an issue before starting work
 
@@ -449,7 +449,7 @@ For security vulnerabilities, please email directly instead of opening a public 
 
 ## Questions?
 
-- Open a [GitHub Discussion](https://github.com/yourusername/azerty-trainer/discussions)
+- Open a [GitHub Discussion](https://github.com/yourusername/quibord/discussions)
 - Comment on relevant issues
 - Check existing documentation
 
@@ -460,4 +460,4 @@ Contributors will be acknowledged in:
 - Release notes
 - CONTRIBUTORS.md (if created)
 
-Thank you for contributing to AZERTY → QWERTY + Vim Trainer! 🎉
+Thank you for contributing to Quibord! 🎉
