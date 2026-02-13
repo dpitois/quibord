@@ -84,4 +84,43 @@ impl LessonManager {
         lessons.sort_by_key(|l| l.level);
         lessons
     }
+
+    pub fn get_qwerty_lessons(&self) -> Vec<Lesson> {
+        let mut lessons: Vec<Lesson> = self
+            .lessons
+            .values()
+            .filter(|l| {
+                matches!(
+                    l.category,
+                    crate::models::lesson::LessonCategory::QwertyLetters
+                        | crate::models::lesson::LessonCategory::QwertySymbols
+                        | crate::models::lesson::LessonCategory::QwertyProblematic
+                        | crate::models::lesson::LessonCategory::QwertyWords
+                        | crate::models::lesson::LessonCategory::QwertyCode
+                )
+            })
+            .cloned()
+            .collect();
+        lessons.sort_by_key(|l| l.level);
+        lessons
+    }
+
+    pub fn get_vim_lessons(&self) -> Vec<Lesson> {
+        let mut lessons: Vec<Lesson> = self
+            .lessons
+            .values()
+            .filter(|l| {
+                matches!(
+                    l.category,
+                    crate::models::lesson::LessonCategory::VimNavigation
+                        | crate::models::lesson::LessonCategory::VimEditing
+                        | crate::models::lesson::LessonCategory::VimTextObjects
+                        | crate::models::lesson::LessonCategory::VimAdvanced
+                )
+            })
+            .cloned()
+            .collect();
+        lessons.sort_by_key(|l| l.level);
+        lessons
+    }
 }

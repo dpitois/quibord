@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 //! Confirmation dialog system
 //!
 //! Provides modal confirmation dialogs for user actions.

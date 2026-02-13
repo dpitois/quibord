@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 //! Cached widget optimization
 //!
 //! This module provides a caching mechanism for expensive-to-render widgets.

@@ -390,6 +390,10 @@ impl VimLessonMode {
     pub fn total_exercises(&self) -> usize {
         self.lesson.exercises.len()
     }
+
+    pub fn start_time(&self) -> Option<Instant> {
+        self.start_time
+    }
 }
 
 #[cfg(test)]
@@ -466,7 +470,6 @@ mod tests {
 mod integration_tests {
     use super::*;
     use crate::models::lesson_manager::LessonManager;
-    use std::path::Path;
 
     /// Load all Vim lessons and execute them
     #[test]

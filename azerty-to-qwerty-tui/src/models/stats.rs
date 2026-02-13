@@ -36,6 +36,25 @@ pub struct Session {
     pub errors: Vec<KeyError>,
 }
 
+impl Session {
+    pub fn is_qwerty_lesson(&self) -> bool {
+        self.lesson_id.starts_with("qwerty") || self.lesson_id == "qwerty_lesson"
+    }
+
+    pub fn is_vim_lesson(&self) -> bool {
+        self.lesson_id.starts_with("vim")
+    }
+
+    pub fn lesson_level(&self) -> u32 {
+        // Extract level from lesson_id like "vim_level_11" or "qwerty_level_1"
+        self.lesson_id
+            .split('_')
+            .last()
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(0)
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct KeyError {
     pub position: usize,

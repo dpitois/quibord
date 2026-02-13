@@ -9,10 +9,10 @@ use ratatui::{
 use std::io;
 
 use crate::config::{ConfigManager, ThemeColors};
-use crate::models::{Lesson, LessonCategory, LessonManager, Session};
+use crate::models::{LessonCategory, LessonManager, Session};
 use crate::modes::{
-    ConfigAction, ConfigScreen, LessonSelection, QwertyMode, SandboxAction, SandboxMode, StatsView,
-    VimAction, VimLessonMode,
+    ConfigAction, ConfigScreen, Dashboard, DashboardCard, HelpType, HelpView, LessonSelection,
+    QwertyMode, SandboxAction, SandboxMode, StatsView, VimAction, VimLessonMode,
 };
 use crate::stats_manager::StatsManager;
 use crate::ui::themes::get_theme_colors;
@@ -28,12 +28,14 @@ pub struct App {
 }
 
 pub enum AppMode {
+    Dashboard(Dashboard),
     LessonSelection(LessonSelection),
     Qwerty(QwertyMode),
     Vim(VimLessonMode),
     Stats(StatsView),
     Sandbox(SandboxMode),
     Config(ConfigScreen),
+    Help(HelpView),
 }
 
 impl App {
@@ -48,12 +50,7 @@ impl App {
 
         let config_manager = ConfigManager::new()?;
 
-        // Create lesson selection with cloned lessons
-        let lessons: Vec<Lesson> = lesson_manager
-            .get_all_lessons()
-            .iter()
-            .map(|l| (*l).clone())
-            .collect();
+        let dashboard = Dashboard::new(&stats_manager, &lesson_manager);
 
         Ok(Self {
             terminal,
@@ -61,7 +58,7 @@ impl App {
             lesson_manager,
             stats_manager,
             config_manager,
-            current_mode: AppMode::LessonSelection(LessonSelection::new(lessons)),
+            current_mode: AppMode::Dashboard(dashboard),
         })
     }
 
@@ -73,6 +70,9 @@ impl App {
         while !self.should_quit {
             let theme = self.get_theme();
             self.terminal.draw(|f| match &self.current_mode {
+                AppMode::Dashboard(dashboard) => {
+                    dashboard.render(f, f.size(), &theme);
+                }
                 AppMode::LessonSelection(selection) => {
                     Self::render_lesson_selection(f, selection, &theme);
                 }
@@ -90,6 +90,9 @@ impl App {
                 }
                 AppMode::Config(config_screen) => {
                     config_screen.render(f, f.size());
+                }
+                AppMode::Help(help_view) => {
+                    help_view.render(f, f.size(), &theme);
                 }
             })?;
 
@@ -548,6 +551,59 @@ impl App {
         }
 
         match &mut self.current_mode {
+            AppMode::Dashboard(dashboard) => match key.code {
+                KeyCode::Char('q') => self.should_quit = true,
+                KeyCode::Char('1') => {
+                    let lessons = self.lesson_manager.get_qwerty_lessons();
+                    self.current_mode = AppMode::LessonSelection(LessonSelection::new(lessons));
+                }
+                KeyCode::Char('2') => {
+                    let lessons = self.lesson_manager.get_vim_lessons();
+                    self.current_mode = AppMode::LessonSelection(LessonSelection::new(lessons));
+                }
+                KeyCode::Char('3') | KeyCode::Char('c') => {
+                    // Combined training not implemented yet
+                }
+                KeyCode::Char('4') | KeyCode::Char('f') => {
+                    if let Ok(sandbox) = SandboxMode::new() {
+                        self.current_mode = AppMode::Sandbox(sandbox);
+                    }
+                }
+                KeyCode::Char('s') => {
+                    self.current_mode = AppMode::Stats(StatsView::new(&self.stats_manager));
+                }
+                KeyCode::Char('C') => {
+                    self.current_mode =
+                        AppMode::Config(ConfigScreen::new(self.config_manager.clone()));
+                }
+                KeyCode::Char('a') => {
+                    self.current_mode = AppMode::Help(HelpView::new(HelpType::About));
+                }
+                KeyCode::Char('?') => {
+                    self.current_mode = AppMode::Help(HelpView::new(HelpType::GeneralHelp));
+                }
+                KeyCode::Up => dashboard.move_up(),
+                KeyCode::Down => dashboard.move_down(),
+                KeyCode::Left => dashboard.move_left(),
+                KeyCode::Right => dashboard.move_right(),
+                KeyCode::Enter => match dashboard.selected_card {
+                    DashboardCard::QwertyTraining => {
+                        let lessons = self.lesson_manager.get_qwerty_lessons();
+                        self.current_mode = AppMode::LessonSelection(LessonSelection::new(lessons));
+                    }
+                    DashboardCard::VimIntroduction => {
+                        let lessons = self.lesson_manager.get_vim_lessons();
+                        self.current_mode = AppMode::LessonSelection(LessonSelection::new(lessons));
+                    }
+                    DashboardCard::CombinedTraining => {}
+                    DashboardCard::FreePractice => {
+                        if let Ok(sandbox) = SandboxMode::new() {
+                            self.current_mode = AppMode::Sandbox(sandbox);
+                        }
+                    }
+                },
+                _ => {}
+            },
             AppMode::LessonSelection(selection) => {
                 match key.code {
                     KeyCode::Char('q') => self.should_quit = true,
@@ -568,6 +624,10 @@ impl App {
                     }
                     KeyCode::Down => selection.next(),
                     KeyCode::Up => selection.previous(),
+                    KeyCode::Esc => {
+                        let dashboard = Dashboard::new(&self.stats_manager, &self.lesson_manager);
+                        self.current_mode = AppMode::Dashboard(dashboard);
+                    }
                     KeyCode::Enter => {
                         if let Some(lesson) = selection.selected_lesson() {
                             // Switch to appropriate mode based on lesson category
@@ -636,12 +696,7 @@ impl App {
                             };
                             self.stats_manager.record_session(session);
 
-                            let lessons: Vec<Lesson> = self
-                                .lesson_manager
-                                .get_all_lessons()
-                                .iter()
-                                .map(|l| (*l).clone())
-                                .collect();
+                            let lessons = self.lesson_manager.get_qwerty_lessons();
                             self.current_mode =
                                 AppMode::LessonSelection(LessonSelection::new(lessons));
                         }
@@ -650,12 +705,7 @@ impl App {
                         qwerty_mode.reset_current_exercise();
                     }
                     KeyCode::Esc => {
-                        let lessons: Vec<Lesson> = self
-                            .lesson_manager
-                            .get_all_lessons()
-                            .iter()
-                            .map(|l| (*l).clone())
-                            .collect();
+                        let lessons = self.lesson_manager.get_qwerty_lessons();
                         self.current_mode = AppMode::LessonSelection(LessonSelection::new(lessons));
                     }
                     _ => {}
@@ -669,34 +719,41 @@ impl App {
                     }
                     VimAction::LessonComplete => {
                         // Record session and go back
-                        let lessons: Vec<Lesson> = self
-                            .lesson_manager
-                            .get_all_lessons()
-                            .iter()
-                            .map(|l| (*l).clone())
-                            .collect();
+                        let start_time = vim_mode.start_time();
+                        let duration = start_time
+                            .map(|t| t.elapsed().as_secs() as u32)
+                            .unwrap_or(0);
+                        let lesson = vim_mode.lesson();
+
+                        let session = Session {
+                            id: uuid::Uuid::new_v4().to_string(),
+                            date: chrono::Utc::now(),
+                            duration_seconds: duration,
+                            lesson_id: lesson.id.clone(),
+                            lesson_title: lesson.title.clone(),
+                            exercises_completed: lesson.exercises.len() as u32,
+                            exercises_total: lesson.exercises.len() as u32,
+                            wpm_avg: 0.0, // Vim mode doesn't track WPM yet
+                            wpm_max: 0.0,
+                            accuracy_avg: 100.0,
+                            total_characters: 0,
+                            errors: Vec::new(),
+                        };
+                        self.stats_manager.record_session(session);
+
+                        let lessons = self.lesson_manager.get_vim_lessons();
                         self.current_mode = AppMode::LessonSelection(LessonSelection::new(lessons));
                     }
                     VimAction::BackToMenu => {
-                        let lessons: Vec<Lesson> = self
-                            .lesson_manager
-                            .get_all_lessons()
-                            .iter()
-                            .map(|l| (*l).clone())
-                            .collect();
+                        let lessons = self.lesson_manager.get_vim_lessons();
                         self.current_mode = AppMode::LessonSelection(LessonSelection::new(lessons));
                     }
                 }
             }
             AppMode::Stats(_) => {
                 if key.code == KeyCode::Esc {
-                    let lessons: Vec<Lesson> = self
-                        .lesson_manager
-                        .get_all_lessons()
-                        .iter()
-                        .map(|l| (*l).clone())
-                        .collect();
-                    self.current_mode = AppMode::LessonSelection(LessonSelection::new(lessons));
+                    let dashboard = Dashboard::new(&self.stats_manager, &self.lesson_manager);
+                    self.current_mode = AppMode::Dashboard(dashboard);
                 }
             }
             AppMode::Sandbox(sandbox_mode) => {
@@ -706,25 +763,15 @@ impl App {
                         if sandbox_mode.should_process_macro() {
                             let action = sandbox_mode.process_macro_playback();
                             if action == SandboxAction::BackToMenu {
-                                let lessons: Vec<Lesson> = self
-                                    .lesson_manager
-                                    .get_all_lessons()
-                                    .iter()
-                                    .map(|l| (*l).clone())
-                                    .collect();
-                                self.current_mode =
-                                    AppMode::LessonSelection(LessonSelection::new(lessons));
+                                let dashboard =
+                                    Dashboard::new(&self.stats_manager, &self.lesson_manager);
+                                self.current_mode = AppMode::Dashboard(dashboard);
                             }
                         }
                     }
                     SandboxAction::BackToMenu => {
-                        let lessons: Vec<Lesson> = self
-                            .lesson_manager
-                            .get_all_lessons()
-                            .iter()
-                            .map(|l| (*l).clone())
-                            .collect();
-                        self.current_mode = AppMode::LessonSelection(LessonSelection::new(lessons));
+                        let dashboard = Dashboard::new(&self.stats_manager, &self.lesson_manager);
+                        self.current_mode = AppMode::Dashboard(dashboard);
                     }
                     SandboxAction::OpenFileDialog => {
                         let _ = sandbox_mode.open_file_dialog();
@@ -742,15 +789,23 @@ impl App {
             AppMode::Config(config_screen) => match config_screen.handle_key_event(key) {
                 ConfigAction::Continue => {}
                 ConfigAction::BackToMenu => {
-                    let lessons: Vec<Lesson> = self
-                        .lesson_manager
-                        .get_all_lessons()
-                        .iter()
-                        .map(|l| (*l).clone())
-                        .collect();
-                    self.current_mode = AppMode::LessonSelection(LessonSelection::new(lessons));
+                    let dashboard = Dashboard::new(&self.stats_manager, &self.lesson_manager);
+                    self.current_mode = AppMode::Dashboard(dashboard);
                 }
             },
+            AppMode::Help(help_view) => {
+                match key.code {
+                    KeyCode::Esc | KeyCode::Char('?') => {
+                        let dashboard = Dashboard::new(&self.stats_manager, &self.lesson_manager);
+                        self.current_mode = AppMode::Dashboard(dashboard);
+                    }
+                    KeyCode::Char('a') if matches!(help_view.help_type, HelpType::About) => {
+                        let dashboard = Dashboard::new(&self.stats_manager, &self.lesson_manager);
+                        self.current_mode = AppMode::Dashboard(dashboard);
+                    }
+                    _ => {}
+                }
+            }
         }
         Ok(())
     }

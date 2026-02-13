@@ -63,7 +63,7 @@ impl Default for MacroRecorder {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+    use crossterm::event::{KeyCode, KeyEvent};
 
     #[test]
     fn test_macro_recording() {

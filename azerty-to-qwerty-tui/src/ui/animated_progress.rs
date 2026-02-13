@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 //! Animated progress indicators
 //!
 //! Provides smooth animated progress bars and values.

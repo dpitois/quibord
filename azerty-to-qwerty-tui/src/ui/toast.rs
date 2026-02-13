@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 //! Toast notification system
 //!
 //! Provides temporary popup notifications that disappear after a duration.

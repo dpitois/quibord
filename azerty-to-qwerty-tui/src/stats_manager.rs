@@ -194,6 +194,44 @@ impl StatsManager {
 
         keys.into_iter().take(top_n).collect()
     }
+
+    pub fn get_completed_qwerty_levels(&self) -> u32 {
+        self.progress
+            .sessions
+            .iter()
+            .filter(|s| s.is_qwerty_lesson())
+            .map(|s| s.lesson_level())
+            .max()
+            .unwrap_or(0)
+    }
+
+    pub fn get_completed_vim_levels(&self) -> u32 {
+        self.progress
+            .sessions
+            .iter()
+            .filter(|s| s.is_vim_lesson())
+            .map(|s| s.lesson_level())
+            .max()
+            .unwrap_or(0)
+    }
+
+    pub fn get_last_qwerty_session(&self) -> Option<chrono::DateTime<chrono::Utc>> {
+        self.progress
+            .sessions
+            .iter()
+            .filter(|s| s.is_qwerty_lesson())
+            .map(|s| s.date)
+            .max()
+    }
+
+    pub fn get_last_vim_session(&self) -> Option<chrono::DateTime<chrono::Utc>> {
+        self.progress
+            .sessions
+            .iter()
+            .filter(|s| s.is_vim_lesson())
+            .map(|s| s.date)
+            .max()
+    }
 }
 
 use std::collections::HashMap;
