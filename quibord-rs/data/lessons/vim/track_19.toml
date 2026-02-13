@@ -1,0 +1,33 @@
+id = "vim_19"
+level = 19
+category = "vim_advanced"
+title = "Visual Mode"
+description = "Selecting text with Visual mode: v, V, Ctrl+V"
+target_wpm = 0
+target_accuracy = 100.0
+hints = [
+    "v = character-wise visual mode",
+    "V = line-wise visual mode",
+    "Ctrl+V = block-wise visual mode",
+    "After selecting, use commands like d, c, y, or U/u (case change)"
+]
+estimated_duration_minutes = 10
+
+[[exercises]]
+id = "visual_char"
+content = "select only this part of the line"
+display_mode = "vim_command"
+task = "Use 'v' to select 'this part' and delete it"
+expected_final_content = "select only  of the line"
+hint = "Move to 't', 'v', move to 't' of 'part', 'd'"
+
+[[exercises]]
+id = "visual_line"
+content = """line 1
+select this line
+line 3"""
+display_mode = "vim_command"
+task = "Use 'V' to select the second line and delete it"
+expected_final_content = """line 1
+line 3"""
+hint = "Move to line 2, 'V', 'd'"

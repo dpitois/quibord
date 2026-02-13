@@ -1,0 +1,30 @@
+id = "vim_20"
+level = 20
+category = "vim_advanced"
+title = "Final Vim Challenge"
+description = "A complex task combining multiple Vim commands"
+target_wpm = 0
+target_accuracy = 100.0
+hints = [
+    "Think before you type",
+    "Use the most efficient commands",
+    "Remember text objects and repetition"
+]
+estimated_duration_minutes = 15
+
+[[exercises]]
+id = "ultimate_refactoring"
+content = """function old_name(a, b) {
+  var x = a + b;
+  console.log("Debugging...");
+  return x;
+}"""
+display_mode = "vim_command"
+task = """1. Change function name to 'calculateSum'
+2. Change 'var' to 'const'
+3. Remove the console.log line"""
+expected_final_content = """function calculateSum(a, b) {
+  const x = a + b;
+  return x;
+}"""
+hint = "Use ciw for name, cw for const, dd for console.log"

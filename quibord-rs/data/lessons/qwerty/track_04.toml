@@ -1,0 +1,29 @@
+id = "qwerty_04"
+level = 4
+category = "qwerty_symbols"
+title = "Numbers and Symbols"
+description = "Master the number row and common symbols"
+target_wpm = 25
+target_accuracy = 90.0
+focus_keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "[", "]", "\\", "'"]
+hints = [
+    "Reach further up for numbers",
+    "Most symbols require the Shift key",
+    "Practice the brackets [ ] and backslash \\"
+]
+estimated_duration_minutes = 10
+
+[[exercises]]
+id = "numbers_1"
+content = "123 456 789 0 10 20 30 40 50"
+display_mode = "type_to_copy"
+
+[[exercises]]
+id = "symbols_1"
+content = "() [] {} <> ! @ # $ % ^ & * + ="
+display_mode = "type_to_copy"
+
+[[exercises]]
+id = "symbols_2"
+content = "x = (y + 5) * 10; items[0] = 42;"
+display_mode = "type_to_copy"

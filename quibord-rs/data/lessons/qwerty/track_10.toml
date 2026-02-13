@@ -1,0 +1,28 @@
+id = "qwerty_10"
+level = 10
+category = "qwerty_code"
+title = "Code Snippets"
+description = "Full lines and blocks of code to test your QWERTY skills"
+target_wpm = 45
+target_accuracy = 90.0
+hints = [
+    "Combine everything you've learned",
+    "Pay attention to indentation and special characters",
+    "This is how you'll actually be typing every day"
+]
+estimated_duration_minutes = 10
+
+[[exercises]]
+id = "code_snippet_1"
+content = "const result = items.filter(x => x.active).map(x => x.id);"
+display_mode = "type_to_copy"
+
+[[exercises]]
+id = "code_snippet_2"
+content = "pub fn new(name: String, age: u32) -> Self { Self { name, age } }"
+display_mode = "type_to_copy"
+
+[[exercises]]
+id = "code_snippet_3"
+content = "for (let i = 0; i < 10; i++) { console.log(`Iteration: ${i}`); }"
+display_mode = "type_to_copy"

@@ -1,0 +1,28 @@
+id = "qwerty_06"
+level = 6
+category = "qwerty_words"
+title = "Common French Words"
+description = "Practice typing common French words to build muscle memory"
+target_wpm = 40
+target_accuracy = 95.0
+hints = [
+    "Focus on flow rather than speed",
+    "Keep your eyes on the screen",
+    "Many French words use keys that were different in AZERTY"
+]
+estimated_duration_minutes = 7
+
+[[exercises]]
+id = "french_words_1"
+content = "bonjour comment allez vous aujourd'hui il fait beau"
+display_mode = "type_to_copy"
+
+[[exercises]]
+id = "french_words_2"
+content = "maison travail ecole famille amis temps ville pays"
+display_mode = "type_to_copy"
+
+[[exercises]]
+id = "french_words_3"
+content = "manger boire dormir parler voir faire prendre dire"
+display_mode = "type_to_copy"

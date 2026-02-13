@@ -1,0 +1,29 @@
+id = "qwerty_02"
+level = 2
+category = "qwerty_letters"
+title = "Top Row: QWERTY UIOP"
+description = "Master the keys above the home row"
+target_wpm = 30
+target_accuracy = 95.0
+focus_keys = ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p']
+hints = [
+    "Reach up from the home row",
+    "Return your fingers to the home row after each key",
+    "Keep your wrists steady"
+]
+estimated_duration_minutes = 5
+
+[[exercises]]
+id = "top_row_1"
+content = "qwert yuiop qwert yuiop"
+display_mode = "type_to_copy"
+
+[[exercises]]
+id = "top_row_2"
+content = "quiet power write retry upper trope"
+display_mode = "type_to_copy"
+
+[[exercises]]
+id = "top_row_3"
+content = "prior route outer tower power quite"
+display_mode = "type_to_copy"

@@ -1,0 +1,28 @@
+id = "qwerty_08"
+level = 8
+category = "qwerty_words"
+title = "Basic Technical Terms"
+description = "Common programming keywords and terms in English"
+target_wpm = 45
+target_accuracy = 95.0
+hints = [
+    "These words will be very common in your code",
+    "Notice how the keys are grouped for these terms",
+    "Keep your fingers relaxed"
+]
+estimated_duration_minutes = 7
+
+[[exercises]]
+id = "tech_basic_1"
+content = "function return variable constant import export default"
+display_mode = "type_to_copy"
+
+[[exercises]]
+id = "tech_basic_2"
+content = "string number boolean object array true false null"
+display_mode = "type_to_copy"
+
+[[exercises]]
+id = "tech_basic_3"
+content = "if else while for each break continue switch case"
+display_mode = "type_to_copy"

@@ -1,0 +1,28 @@
+id = "qwerty_09"
+level = 9
+category = "qwerty_words"
+title = "Advanced Technical Terms"
+description = "More specific and complex technical terminology"
+target_wpm = 50
+target_accuracy = 95.0
+hints = [
+    "Practice these until they feel natural",
+    "Speed will come with repetition",
+    "Concentrate on accuracy first"
+]
+estimated_duration_minutes = 7
+
+[[exercises]]
+id = "tech_adv_1"
+content = "interface implementation inheritance polymorphism abstraction"
+display_mode = "type_to_copy"
+
+[[exercises]]
+id = "tech_adv_2"
+content = "asynchronous middleware repository controller singleton"
+display_mode = "type_to_copy"
+
+[[exercises]]
+id = "tech_adv_3"
+content = "serialization deserialization encapsulation instantiation"
+display_mode = "type_to_copy"

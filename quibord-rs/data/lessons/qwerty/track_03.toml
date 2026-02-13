@@ -1,0 +1,29 @@
+id = "qwerty_03"
+level = 3
+category = "qwerty_letters"
+title = "Bottom Row: ZXCVB NM"
+description = "Master the keys below the home row"
+target_wpm = 30
+target_accuracy = 95.0
+focus_keys = ['z', 'x', 'c', 'v', 'b', 'n', 'm', ',', '.', '/']
+hints = [
+    "Reach down from the home row",
+    "Use your pinky for Z and /",
+    "Notice the comma and period keys"
+]
+estimated_duration_minutes = 5
+
+[[exercises]]
+id = "bottom_row_1"
+content = "zxcvb nm,./ zxcvb nm,./"
+display_mode = "type_to_copy"
+
+[[exercises]]
+id = "bottom_row_2"
+content = "voice boxer manic zebra curve xenon"
+display_mode = "type_to_copy"
+
+[[exercises]]
+id = "bottom_row_3"
+content = "move back next come zoom vice bone"
+display_mode = "type_to_copy"

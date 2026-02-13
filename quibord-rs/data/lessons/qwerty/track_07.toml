@@ -1,0 +1,28 @@
+id = "qwerty_07"
+level = 7
+category = "qwerty_words"
+title = "Complex French Words"
+description = "Practice longer and more complex French words"
+target_wpm = 45
+target_accuracy = 95.0
+hints = [
+    "Break long words into syllables",
+    "Maintain a steady rhythm",
+    "Watch out for double letters"
+]
+estimated_duration_minutes = 7
+
+[[exercises]]
+id = "french_complex_1"
+content = "developpement programmeur ordinateur clavier application"
+display_mode = "type_to_copy"
+
+[[exercises]]
+id = "french_complex_2"
+content = "administration gouvernement environnement communication"
+display_mode = "type_to_copy"
+
+[[exercises]]
+id = "french_complex_3"
+content = "apprentissage connaissance experience opportunite"
+display_mode = "type_to_copy"
