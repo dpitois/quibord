@@ -30,7 +30,9 @@ class Program
         bool isCheckMode = args.Contains("--check");
         
         string rootPath = FindRootPath();
-        var configManager = new ConfigManager(Path.Combine(rootPath, "quibord-net", "data"));
+        string dataPath = Path.Combine(rootPath, "quibord-net", "data");
+        var configManager = new ConfigManager(dataPath);
+        var statsManager = new StatsManager(dataPath);
         var lessonManager = new LessonManager();
         string lessonsPath = Path.Combine(rootPath, "quibord-rs", "data", "lessons");
         
@@ -49,6 +51,14 @@ class Program
         VimEngine? vimEngine = null;
         VimLessonEngine? vimLessonEngine = null;
 
+        // Session tracking
+        var sessionErrors = new List<KeyError>();
+        uint totalChars = 0;
+        uint exercisesCompleted = 0;
+        double totalWpm = 0;
+        double maxWpm = 0;
+        double totalAcc = 0;
+
         if (isCheckMode)
         {
             AnsiConsole.Write(DashboardScreen.Create(Themes.GetTheme(configManager.Config.Theme), selectedCard));
@@ -66,8 +76,15 @@ class Program
                 Render(state, theme, configManager.Config, selectedCard, currentLessons, selectedLessonIndex, selectedConfigOption, configEditMode, showQuitConfirmation, qwertyEngine, vimEngine, vimLessonEngine);
 
                 var key = Console.ReadKey(true);
+                var oldState = state;
                 (state, selectedCard, selectedLessonIndex, currentLessons, qwertyEngine, vimEngine, vimLessonEngine, selectedConfigOption, configEditMode, showQuitConfirmation) = 
                     HandleInput(key, state, selectedCard, selectedLessonIndex, currentLessons, qwertyEngine, vimEngine, vimLessonEngine, selectedConfigOption, configEditMode, showQuitConfirmation, lessonManager, configManager);
+
+                // Handle session recording when leaving a lesson mode
+                if ((oldState == AppState.Qwerty || oldState == AppState.VimLesson) && state == AppState.LessonSelection)
+                {
+                    RecordSession(oldState, qwertyEngine, vimLessonEngine, statsManager);
+                }
             }
         }
         catch (Exception ex)
@@ -84,6 +101,42 @@ class Program
             Console.Write(AlternateBufferExit);
             Console.Out.Flush();
         }
+    }
+
+    static void RecordSession(AppState state, QwertyEngine? qwerty, VimLessonEngine? vim, StatsManager statsManager)
+    {
+        Session session;
+        if (state == AppState.Qwerty && qwerty != null)
+        {
+            session = new Session(
+                LessonId: qwerty.Lesson.Id,
+                Date: DateTime.UtcNow,
+                DurationSeconds: (uint)qwerty.Timer.Elapsed.TotalSeconds,
+                ExercisesCompleted: (uint)qwerty.CurrentExerciseIndex + 1,
+                TotalCharacters: (uint)qwerty.UserInput.Length,
+                WpmAvg: qwerty.CalculateWpm(),
+                WpmMax: qwerty.CalculateWpm(), // Simplified
+                AccuracyAvg: qwerty.CalculateAccuracy(),
+                Errors: qwerty.Errors
+            );
+        }
+        else if (state == AppState.VimLesson && vim != null)
+        {
+            session = new Session(
+                LessonId: vim.Lesson.Id,
+                Date: DateTime.UtcNow,
+                DurationSeconds: (uint)vim.Timer.Elapsed.TotalSeconds,
+                ExercisesCompleted: (uint)vim.CurrentExerciseIndex + 1,
+                TotalCharacters: 0, // Vim doesn't track chars the same way
+                WpmAvg: 0,
+                WpmMax: 0,
+                AccuracyAvg: 0,
+                Errors: new List<KeyError>()
+            );
+        }
+        else return;
+
+        statsManager.RecordSession(session);
     }
 
     static void Render(AppState state, ThemeColors theme, AppConfig config, SelectedCard selectedCard, List<Lesson> lessons, int lessonIndex, int configOption, bool editMode, bool showQuitConfirmation, QwertyEngine? qwertyEngine, VimEngine? vimEngine, VimLessonEngine? vimLessonEngine)

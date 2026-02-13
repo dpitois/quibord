@@ -3,12 +3,6 @@ using Quibord.Core.Models;
 
 namespace Quibord.Core.Engine;
 
-public record KeyError(
-    int Position,
-    char Expected,
-    char Pressed,
-    DateTime Timestamp
-);
 
 public enum InputResult
 {
