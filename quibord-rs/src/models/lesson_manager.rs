@@ -20,7 +20,7 @@ impl LessonManager {
     }
 
     pub fn load_from_directory(&mut self, path: &str) -> Result<()> {
-        let lesson_dirs = ["qwerty", "vim"];
+        let lesson_dirs = ["qwerty", "vim", "combined"];
 
         for dir in &lesson_dirs {
             let full_path = Path::new(path).join(dir);
@@ -28,17 +28,22 @@ impl LessonManager {
                 continue;
             }
 
-            for entry in fs::read_dir(&full_path)? {
-                let entry = entry?;
-                let path = entry.path();
-
-                if path.extension().and_then(|s| s.to_str()) == Some("toml") {
-                    self.load_lesson_file(&path)?;
-                }
-            }
+            self.load_recursive(&full_path)?;
         }
 
         self.organize_by_level();
+        Ok(())
+    }
+
+    fn load_recursive(&mut self, path: &Path) -> Result<()> {
+        if path.is_dir() {
+            for entry in fs::read_dir(path)? {
+                let entry = entry?;
+                self.load_recursive(&entry.path())?;
+            }
+        } else if path.extension().and_then(|s| s.to_str()) == Some("toml") {
+            self.load_lesson_file(path)?;
+        }
         Ok(())
     }
 
@@ -118,6 +123,17 @@ impl LessonManager {
                         | crate::models::lesson::LessonCategory::VimAdvanced
                 )
             })
+            .cloned()
+            .collect();
+        lessons.sort_by_key(|l| l.level);
+        lessons
+    }
+
+    pub fn get_combined_lessons(&self) -> Vec<Lesson> {
+        let mut lessons: Vec<Lesson> = self
+            .lessons
+            .values()
+            .filter(|l| matches!(l.category, crate::models::lesson::LessonCategory::Combined))
             .cloned()
             .collect();
         lessons.sort_by_key(|l| l.level);

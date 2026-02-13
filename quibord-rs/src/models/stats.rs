@@ -17,6 +17,7 @@ pub struct UserProgress {
 pub struct CurrentLevel {
     pub qwerty_level: u32,
     pub vim_level: u32,
+    pub combined_level: u32,
     pub vim_intro_complete: bool,
 }
 

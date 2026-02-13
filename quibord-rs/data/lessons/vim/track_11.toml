@@ -1,5 +1,5 @@
-id = "vim_level_21"
-level = 21
+id = "vim_11"
+level = 11
 category = "vim_text_objects"
 title = "Word Objects (iw, aw)"
 description = "Select and operate on words with precision"

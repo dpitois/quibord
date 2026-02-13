@@ -1,5 +1,5 @@
-id = "vim_level_20"
-level = 20
+id = "vim_10"
+level = 10
 category = "vim_editing"
 title = "Undo and Redo"
 description = "Fix mistakes with u, Ctrl+R, and repeat with ."

@@ -1,5 +1,5 @@
-id = "vim_level_14"
-level = 14
+id = "vim_04"
+level = 4
 category = "vim_editing"
 title = "Advanced Insert Modes"
 description = "Learn I, a, and A for efficient insertion"

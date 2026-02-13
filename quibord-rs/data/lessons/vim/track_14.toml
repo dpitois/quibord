@@ -1,5 +1,5 @@
-id = "vim_level_24"
-level = 24
+id = "vim_14"
+level = 14
 category = "vim_text_objects"
 title = "Brace Objects (i{, a{)"
 description = "Select and edit code blocks with braces"

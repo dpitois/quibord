@@ -1,5 +1,5 @@
-id = "vim_level_26"
-level = 26
+id = "vim_16"
+level = 16
 category = "vim_advanced"
 title = "Macros - Automating Repetitive Tasks"
 description = "Record and replay sequences of commands"

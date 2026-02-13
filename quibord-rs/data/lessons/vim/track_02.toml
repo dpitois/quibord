@@ -1,5 +1,5 @@
-id = "vim_level_12"
-level = 12
+id = "vim_02"
+level = 2
 category = "vim_navigation"
 title = "Word Motions"
 description = "Navigate faster with word motions: w, b, e"

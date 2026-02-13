@@ -1,5 +1,5 @@
-id = "vim_level_17"
-level = 17
+id = "vim_07"
+level = 7
 category = "vim_editing"
 title = "Deletion Commands"
 description = "Master x, dd, dw, and other deletion commands"

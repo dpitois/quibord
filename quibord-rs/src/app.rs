@@ -12,8 +12,9 @@ use std::io;
 use crate::config::{ConfigManager, ThemeColors};
 use crate::models::{LessonCategory, LessonManager, Session};
 use crate::modes::{
-    ConfigAction, ConfigScreen, Dashboard, DashboardCard, HelpType, HelpView, LessonSelection,
-    QwertyMode, SandboxAction, SandboxMode, StatsView, VimAction, VimLessonMode,
+    CombinedAction, CombinedMode, ConfigAction, ConfigScreen, Dashboard, DashboardCard, HelpType,
+    HelpView, LessonSelection, QwertyMode, SandboxAction, SandboxMode, StatsView, VimAction,
+    VimLessonMode,
 };
 use crate::stats_manager::StatsManager;
 use crate::ui::themes::get_theme_colors;
@@ -33,6 +34,7 @@ pub enum AppMode {
     LessonSelection(LessonSelection),
     Qwerty(QwertyMode),
     Vim(VimLessonMode),
+    Combined(CombinedMode),
     Stats(StatsView),
     Sandbox(SandboxMode),
     Config(ConfigScreen),
@@ -82,6 +84,9 @@ impl App {
                 }
                 AppMode::Vim(vim_mode) => {
                     Self::render_vim_mode(f, vim_mode, &theme);
+                }
+                AppMode::Combined(combined_mode) => {
+                    Self::render_combined_mode(f, combined_mode, &theme);
                 }
                 AppMode::Stats(stats_view) => {
                     Self::render_stats_view(f, stats_view, &theme);
@@ -444,6 +449,140 @@ impl App {
         frame.render_widget(footer, main_layout[4]);
     }
 
+    fn render_combined_mode(
+        frame: &mut ratatui::Frame,
+        combined_mode: &CombinedMode,
+        theme: &ThemeColors,
+    ) {
+        use ratatui::layout::{Alignment, Constraint, Direction, Layout};
+        use ratatui::widgets::{Block, Borders, Paragraph};
+
+        let main_layout = Layout::default()
+            .direction(Direction::Vertical)
+            .constraints([
+                Constraint::Length(3), // Header
+                Constraint::Length(4), // Instructions
+                Constraint::Min(10),   // Split Editors
+                Constraint::Length(3), // Stats Bar
+                Constraint::Length(3), // Footer
+            ])
+            .split(frame.size());
+
+        // 1. Header
+        let progress = format!(
+            "{}/{}",
+            combined_mode.current_exercise_idx + 1,
+            combined_mode.lesson.exercises.len()
+        );
+        let mode_indicator = match combined_mode.vim_state.mode {
+            crate::models::vim_state::VimMode::Normal => "NORMAL",
+            crate::models::vim_state::VimMode::Insert => "INSERT",
+            crate::models::vim_state::VimMode::Visual => "VISUAL",
+            crate::models::vim_state::VimMode::Command => "COMMAND",
+            crate::models::vim_state::VimMode::Search => "SEARCH",
+        };
+
+        let header_text = format!(
+            "{} | Exercise: {} | Mode: {}",
+            combined_mode.lesson.title, progress, mode_indicator
+        );
+
+        let header = Paragraph::new(header_text).alignment(Alignment::Center).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .style(Style::default().fg(theme.foreground)),
+        );
+        frame.render_widget(header, main_layout[0]);
+
+        // 2. Instructions
+        let exercise = &combined_mode.lesson.exercises[combined_mode.current_exercise_idx];
+        let task_text = exercise.task.as_deref().unwrap_or("Refactor the code to match the goal");
+        
+        let instructions = Paragraph::new(task_text)
+            .block(Block::default().title(" Challenge ").borders(Borders::ALL).border_style(Style::default().fg(theme.accent)))
+            .alignment(Alignment::Left);
+        frame.render_widget(instructions, main_layout[1]);
+
+        // 3. Split Editors
+        let editors_layout = Layout::default()
+            .direction(Direction::Horizontal)
+            .constraints([
+                Constraint::Percentage(50),
+                Constraint::Percentage(50),
+            ])
+            .split(main_layout[2]);
+
+        // Before (Your Editor)
+        let before_block = Block::default()
+            .title(" Current (Edit here) ")
+            .borders(Borders::ALL)
+            .border_style(Style::default().fg(theme.highlight));
+        let before_area = before_block.inner(editors_layout[0]);
+        frame.render_widget(before_block, editors_layout[0]);
+
+        let vim_content = VimContentWidget::new(
+            &combined_mode.content,
+            combined_mode.vim_state.cursor_position,
+            combined_mode.vim_state.mode,
+            theme,
+        );
+        frame.render_widget(vim_content, before_area);
+
+        // After (Goal)
+        let after_block = Block::default()
+            .title(" Goal ")
+            .borders(Borders::ALL)
+            .border_style(Style::default().fg(theme.success));
+        let after_area = after_block.inner(editors_layout[1]);
+        frame.render_widget(after_block, editors_layout[1]);
+
+        let goal_content = VimContentWidget::new(
+            &combined_mode.target_content,
+            (0, 0), // No cursor for goal
+            crate::models::vim_state::VimMode::Normal,
+            theme,
+        );
+        frame.render_widget(goal_content, after_area);
+
+        // 4. Stats Bar
+        let efficiency = combined_mode.efficiency_score();
+        let elapsed = combined_mode.start_time.map(|t| t.elapsed().as_secs()).unwrap_or(0);
+        let time_text = format!("{:02}:{:02}", elapsed / 60, elapsed % 60);
+
+        let stats_text = vec![Line::from(vec![
+            Span::styled("Time: ", Style::default().fg(theme.secondary)),
+            Span::styled(time_text, Style::default().fg(theme.highlight).bold()),
+            Span::raw(" | "),
+            Span::styled("Keystrokes: ", Style::default().fg(theme.secondary)),
+            Span::styled(format!("{}", combined_mode.current_keystrokes), Style::default().fg(theme.highlight).bold()),
+            Span::raw(" | "),
+            Span::styled("Optimal: ", Style::default().fg(theme.secondary)),
+            Span::styled(format!("{}", combined_mode.optimal_keystrokes), Style::default().fg(theme.success).bold()),
+            Span::raw(" | "),
+            Span::styled("Efficiency: ", Style::default().fg(theme.secondary)),
+            Span::styled(format!("{}%", efficiency), Style::default().fg(theme.warning).bold()),
+        ])];
+        
+        let stats_para = Paragraph::new(stats_text)
+            .alignment(Alignment::Center)
+            .block(Block::default().borders(Borders::ALL).title(" Efficiency "));
+        frame.render_widget(stats_para, main_layout[3]);
+
+        // 5. Footer
+        let footer_text = if combined_mode.completed {
+            "Challenge complete! [Enter]: Next | [Esc]: Menu"
+        } else {
+            "Use Vim commands to refactor | [Esc]: Menu"
+        };
+
+        let footer = Paragraph::new(footer_text).alignment(Alignment::Center).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .style(Style::default().fg(theme.foreground)),
+        );
+        frame.render_widget(footer, main_layout[4]);
+    }
+
     fn render_sandbox_mode(
         frame: &mut ratatui::Frame,
         sandbox_mode: &SandboxMode,
@@ -637,7 +776,8 @@ impl App {
                     self.current_mode = AppMode::LessonSelection(LessonSelection::new(lessons));
                 }
                 KeyCode::Char('3') | KeyCode::Char('c') => {
-                    // Combined training not implemented yet
+                    let lessons = self.lesson_manager.get_combined_lessons();
+                    self.current_mode = AppMode::LessonSelection(LessonSelection::new(lessons));
                 }
                 KeyCode::Char('4') | KeyCode::Char('f') => {
                     if let Ok(sandbox) = SandboxMode::new() {
@@ -670,7 +810,10 @@ impl App {
                         let lessons = self.lesson_manager.get_vim_lessons();
                         self.current_mode = AppMode::LessonSelection(LessonSelection::new(lessons));
                     }
-                    DashboardCard::CombinedTraining => {}
+                    DashboardCard::CombinedTraining => {
+                        let lessons = self.lesson_manager.get_combined_lessons();
+                        self.current_mode = AppMode::LessonSelection(LessonSelection::new(lessons));
+                    }
                     DashboardCard::FreePractice => {
                         if let Ok(sandbox) = SandboxMode::new() {
                             self.current_mode = AppMode::Sandbox(sandbox);
@@ -714,6 +857,10 @@ impl App {
                                 | LessonCategory::VimAdvanced => {
                                     self.current_mode =
                                         AppMode::Vim(VimLessonMode::new(lesson_clone));
+                                }
+                                LessonCategory::Combined => {
+                                    self.current_mode =
+                                        AppMode::Combined(CombinedMode::new(lesson_clone));
                                 }
                                 _ => {
                                     self.current_mode =
@@ -821,6 +968,55 @@ impl App {
                     }
                     VimAction::BackToMenu => {
                         let lessons = self.lesson_manager.get_vim_lessons();
+                        self.current_mode = AppMode::LessonSelection(LessonSelection::new(lessons));
+                    }
+                }
+            }
+            AppMode::Combined(combined_mode) => {
+                if combined_mode.completed && key.code == KeyCode::Enter {
+                    if combined_mode.next_exercise() == CombinedAction::LessonComplete {
+                        let lessons = self.lesson_manager.get_combined_lessons();
+                        self.current_mode = AppMode::LessonSelection(LessonSelection::new(lessons));
+                    }
+                    return Ok(());
+                }
+
+                if key.modifiers.contains(crossterm::event::KeyModifiers::CONTROL) && key.code == KeyCode::Char('r') {
+                    combined_mode.reset_current_exercise();
+                    return Ok(());
+                }
+
+                match combined_mode.handle_key_event(key) {
+                    CombinedAction::Continue => {}
+                    CombinedAction::ExerciseComplete => {
+                        // Wait for Enter to move to next exercise
+                    }
+                    CombinedAction::LessonComplete => {
+                        // Record session
+                        let elapsed = combined_mode.start_time.map(|t| t.elapsed().as_secs() as u32).unwrap_or(0);
+                        let efficiency = combined_mode.efficiency_score() as f64;
+                        
+                        let session = Session {
+                            id: uuid::Uuid::new_v4().to_string(),
+                            date: chrono::Utc::now(),
+                            duration_seconds: elapsed,
+                            lesson_id: combined_mode.lesson.id.clone(),
+                            lesson_title: combined_mode.lesson.title.clone(),
+                            exercises_completed: combined_mode.lesson.exercises.len() as u32,
+                            exercises_total: combined_mode.lesson.exercises.len() as u32,
+                            wpm_avg: 0.0,
+                            wpm_max: 0.0,
+                            accuracy_avg: efficiency, // Using efficiency as accuracy for combined
+                            total_characters: combined_mode.current_keystrokes as usize,
+                            errors: Vec::new(),
+                        };
+                        self.stats_manager.record_session(session);
+
+                        let lessons = self.lesson_manager.get_combined_lessons();
+                        self.current_mode = AppMode::LessonSelection(LessonSelection::new(lessons));
+                    }
+                    CombinedAction::BackToMenu => {
+                        let lessons = self.lesson_manager.get_combined_lessons();
                         self.current_mode = AppMode::LessonSelection(LessonSelection::new(lessons));
                     }
                 }

@@ -1,5 +1,5 @@
-id = "vim_level_18"
-level = 18
+id = "vim_08"
+level = 8
 category = "vim_editing"
 title = "Change Commands"
 description = "Use r, cw, cc, and C for efficient editing"

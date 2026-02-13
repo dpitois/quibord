@@ -1,0 +1,23 @@
+id = "combined_01"
+level = 1
+category = "combined"
+title = "Refactoring Basics"
+description = "Practice replacing var with const and other basic refactors."
+target_wpm = 40
+target_accuracy = 95.0
+focus_keys = []
+hints = ["Use 'cw' to change a word", "Use 'n' to find next occurrence if searching"]
+estimated_duration_minutes = 5
+
+[[exercises]]
+id = "refactor_var_const"
+content = '''var x = 10;
+var y = 20;
+var sum = x + y;'''
+expected_final_content = '''const x = 10;
+const y = 20;
+const sum = x + y;'''
+display_mode = "refactor_challenge"
+task = "Replace all 'var' with 'const'"
+optimal_keystrokes = 15
+hint = "You can use 'cw' then 'n' and '.' or a substitution command."

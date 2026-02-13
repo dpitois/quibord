@@ -1,5 +1,5 @@
-id = "vim_level_19"
-level = 19
+id = "vim_09"
+level = 9
 category = "vim_editing"
 title = "Yank and Paste"
 description = "Copy and paste Vim style with yy, p, and P"

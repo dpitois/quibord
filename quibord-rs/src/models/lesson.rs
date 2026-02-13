@@ -102,6 +102,9 @@ pub struct Exercise {
     /// Target cursor position for navigation exercises
     #[serde(default)]
     pub target_position: Option<(usize, usize)>,
+    /// Optimal number of keystrokes to solve (for combined training)
+    #[serde(default)]
+    pub optimal_keystrokes: Option<u32>,
 }
 
 /// Display mode for exercises
@@ -115,4 +118,6 @@ pub enum DisplayMode {
     VimNavigation,
     /// Command exercise - transform content using Vim commands
     VimCommand,
+    /// Combined challenge - refactor code using Vim commands
+    RefactorChallenge,
 }

@@ -47,7 +47,8 @@ impl StatsManager {
             last_session: now,
             current_level: CurrentLevel {
                 qwerty_level: 1,
-                vim_level: 11,
+                vim_level: 1,
+                combined_level: 1,
                 vim_intro_complete: false,
             },
             sessions: Vec::new(),
@@ -183,6 +184,16 @@ impl StatsManager {
         let mut completed = std::collections::HashSet::new();
         for session in &self.progress.sessions {
             if session.is_vim_lesson() {
+                completed.insert(&session.lesson_id);
+            }
+        }
+        completed.len() as u32
+    }
+
+    pub fn get_completed_combined_levels(&self) -> u32 {
+        let mut completed = std::collections::HashSet::new();
+        for session in &self.progress.sessions {
+            if session.lesson_id.starts_with("combined") {
                 completed.insert(&session.lesson_id);
             }
         }

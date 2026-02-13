@@ -1,5 +1,5 @@
-id = "vim_level_13"
-level = 13
+id = "vim_03"
+level = 3
 category = "vim_editing"
 title = "Insert Mode Basics"
 description = "Learn to enter insert mode with 'i'"

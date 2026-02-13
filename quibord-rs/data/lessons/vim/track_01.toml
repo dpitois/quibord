@@ -1,5 +1,5 @@
-id = "vim_level_11"
-level = 11
+id = "vim_01"
+level = 1
 category = "vim_navigation"
 title = "hjkl Navigation"
 description = "Learn to navigate with hjkl instead of arrow keys"

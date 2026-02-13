@@ -1,5 +1,5 @@
-id = "vim_level_27"
-level = 27
+id = "vim_17"
+level = 17
 category = "vim_advanced"
 title = "Substitution - Search and Replace"
 description = "Replace text efficiently with :s command"

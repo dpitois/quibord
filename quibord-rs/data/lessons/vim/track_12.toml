@@ -1,5 +1,5 @@
-id = "vim_level_22"
-level = 22
+id = "vim_12"
+level = 12
 category = "vim_text_objects"
 title = "Quote Objects (i\", a\")"
 description = "Work with quoted strings efficiently"

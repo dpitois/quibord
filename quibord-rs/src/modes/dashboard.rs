@@ -14,6 +14,7 @@ pub struct Dashboard {
     pub selected_card: DashboardCard,
     pub qwerty_progress: ProgressInfo,
     pub vim_progress: ProgressInfo,
+    pub combined_progress: ProgressInfo,
     pub global_progress: f32,
 }
 
@@ -35,13 +36,16 @@ impl Dashboard {
     pub fn new(stats_manager: &StatsManager, lesson_manager: &LessonManager) -> Self {
         let qwerty_progress = Self::calculate_qwerty_progress(stats_manager, lesson_manager);
         let vim_progress = Self::calculate_vim_progress(stats_manager, lesson_manager);
+        let combined_progress = Self::calculate_combined_progress(stats_manager, lesson_manager);
+        
         let global_progress =
-            (qwerty_progress.progress_percent + vim_progress.progress_percent) / 2.0;
+            (qwerty_progress.progress_percent + vim_progress.progress_percent + combined_progress.progress_percent) / 3.0;
 
         Self {
             selected_card: DashboardCard::QwertyTraining,
             qwerty_progress,
             vim_progress,
+            combined_progress,
             global_progress,
         }
     }
@@ -69,6 +73,24 @@ impl Dashboard {
         let total = vim_lessons.len() as u32;
 
         let completed = stats.get_completed_vim_levels();
+        let percent = if total > 0 {
+            (completed as f32 / total as f32) * 100.0
+        } else {
+            0.0
+        };
+
+        ProgressInfo {
+            current_level: (completed.min(total) + 1),
+            total_levels: total,
+            progress_percent: percent,
+        }
+    }
+
+    fn calculate_combined_progress(stats: &StatsManager, lessons: &LessonManager) -> ProgressInfo {
+        let combined_lessons = lessons.get_combined_lessons();
+        let total = combined_lessons.len() as u32;
+
+        let completed = stats.get_completed_combined_levels();
         let percent = if total > 0 {
             (completed as f32 / total as f32) * 100.0
         } else {
@@ -161,6 +183,7 @@ impl Dashboard {
         self.render_combined_card(
             frame,
             bottom_row[0],
+            &self.combined_progress,
             self.selected_card == DashboardCard::CombinedTraining,
             theme,
         );
@@ -322,6 +345,7 @@ impl Dashboard {
         &self,
         frame: &mut Frame,
         area: Rect,
+        progress: &ProgressInfo,
         is_selected: bool,
         theme: &ThemeColors,
     ) {
@@ -352,13 +376,13 @@ impl Dashboard {
             )]),
             Line::from(""),
             Line::from(vec![Span::styled(
-                "Practice typing while using",
-                Style::default().fg(theme.secondary),
+                format!(
+                    "Current: Challenge {}/{}",
+                    progress.current_level, progress.total_levels
+                ),
+                Style::default().fg(theme.highlight),
             )]),
-            Line::from(vec![Span::styled(
-                "Vim commands efficiently",
-                Style::default().fg(theme.secondary),
-            )]),
+            self.render_progress_bar(progress.progress_percent, 20, theme),
             Line::from(""),
             Line::from(vec![Span::styled(
                 "[c] Start Challenge",

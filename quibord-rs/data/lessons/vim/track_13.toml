@@ -1,5 +1,5 @@
-id = "vim_level_23"
-level = 23
+id = "vim_13"
+level = 13
 category = "vim_text_objects"
 title = "Parenthesis Objects (i(, a()"
 description = "Select and edit content inside parentheses"
