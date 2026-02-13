@@ -1,15 +1,12 @@
 //! Application configuration management
 //!
 //! This module handles loading, saving, and managing application configuration
-//! from TOML files stored in the user's config directory.
+//! from TOML files stored in the local `data/config` directory.
 //!
 //! # Configuration Location
-//! - Linux: `~/.config/azerty-trainer/config.toml`
-//! - macOS: `~/Library/Application Support/azerty-trainer/config.toml`
-//! - Windows: `%APPDATA%\azerty-trainer\config.toml`
+//! - All Platforms: `data/config/config.toml`
 
 use anyhow::{Context, Result};
-use directories::ProjectDirs;
 use ratatui::style::Color;
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -137,11 +134,9 @@ impl Clone for ConfigManager {
 #[allow(dead_code)]
 impl ConfigManager {
     pub fn new() -> Result<Self> {
-        let proj_dirs = ProjectDirs::from("com", "azerty-trainer", "azerty-trainer")
-            .context("Could not determine project directories")?;
-
-        let config_dir = proj_dirs.config_dir();
-        fs::create_dir_all(config_dir)?;
+        // Always use the local data directory next to the executable
+        let config_dir = PathBuf::from("data/config");
+        fs::create_dir_all(&config_dir)?;
 
         let config_path = config_dir.join("config.toml");
 

@@ -13,7 +13,8 @@ Cargo.lock
 .DS_Store
 
 # Application data (user-specific)
-data/stats/
+**/data/stats/
+**/data/config/
 config/user.toml
 *.json
 

@@ -1,6 +1,5 @@
 use anyhow::{Context, Result};
 use chrono::Utc;
-use directories::ProjectDirs;
 use std::fs;
 use std::path::PathBuf;
 use std::collections::{HashMap, HashSet};
@@ -14,14 +13,8 @@ pub struct StatsManager {
 
 impl StatsManager {
     pub fn new() -> Result<Self> {
-        // Try project directory first (for development), fallback to system data dir
-        let data_path = if std::path::Path::new("data").exists() {
-            std::path::PathBuf::from("data/stats/progress.json")
-        } else {
-            let proj_dirs = ProjectDirs::from("com", "azerty-trainer", "azerty-trainer")
-                .context("Could not determine project directories")?;
-            proj_dirs.data_dir().join("progress.json")
-        };
+        // Always use the local data directory next to the executable
+        let data_path = PathBuf::from("data/stats/progress.json");
 
         // Ensure parent directory exists
         if let Some(parent) = data_path.parent() {
