@@ -6,6 +6,12 @@ use std::collections::{HashMap, HashSet};
 
 use crate::models::stats::{CurrentLevel, GlobalStats, KeyStat, Session, UserProgress};
 
+pub struct LessonSummary {
+    pub completion_count: usize,
+    pub best_wpm: f64,
+    pub best_accuracy: f64,
+}
+
 pub struct StatsManager {
     progress: UserProgress,
     data_path: PathBuf,
@@ -228,5 +234,25 @@ impl StatsManager {
             }
         }
         map
+    }
+
+    pub fn get_lesson_summary(&self, lesson_id: &str) -> LessonSummary {
+        let sessions: Vec<&Session> = self.progress.sessions.iter()
+            .filter(|s| s.lesson_id == lesson_id)
+            .collect();
+            
+        let mut best_wpm = 0.0;
+        let mut best_accuracy = 0.0;
+        
+        for s in &sessions {
+            if s.wpm_max > best_wpm { best_wpm = s.wpm_max; }
+            if s.accuracy_avg > best_accuracy { best_accuracy = s.accuracy_avg; }
+        }
+            
+        LessonSummary {
+            completion_count: sessions.len(),
+            best_wpm,
+            best_accuracy,
+        }
     }
 }

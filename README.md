@@ -112,23 +112,25 @@ Téléchargez les binaires depuis [Releases](../../releases) (bientôt disponibl
 
 ```
 quibord/
-├── quibord-rs/             # Application Rust (TUI)
-│   ├── src/
-│   │   ├── main.rs         # Point d'entrée
-│   │   ├── app.rs          # État de l'application
-│   │   ├── ui/             # Composants UI
-│   │   ├── modes/          # Modes (QWERTY, Vim, etc.)
-│   │   └── ...
-│   ├── data/               # Données des leçons
-│   └── Cargo.toml
-├── docs/                   # Documentation
-│   ├── USER_GUIDE.md
-│   ├── CONTRIBUTING.md
-│   └── CHANGELOG.md
+├── quibord-rs/             # Application Rust (Ratatui)
+├── quibord-net/            # Application .NET 10 (Spectre.Console)
+├── docs/                   # Documentation commune
 ├── iterations/             # Itérations de développement
-├── SPECS.md               # Spécifications
-├── LICENSE                # Licence MIT
-└── README.md              # Ce fichier
+├── build-rust.sh           # Script de build multi-plateforme (Rust)
+├── build-dotnet.sh         # Script de build multi-plateforme (.NET)
+└── README.md
+```
+
+## 📦 Build & Release
+
+Des scripts à la racine permettent de générer des archives pour Linux et Windows dans le dossier `releases/` :
+
+```bash
+# Pour la version Rust
+./build-rust.sh
+
+# Pour la version .NET
+./build-dotnet.sh
 ```
 
 ---
@@ -161,17 +163,18 @@ quibord/
 - [x] **Itération 1-15** : Fondation, UI, Statistiques, Vim de base, Sandbox, Configuration.
 - [x] **Itération 16-20** : Refonte du Dashboard, Clavier réaliste, Raffinement des leçons.
 - [x] **Itération 21-25** : Mode Combiné, Sons mécaniques, Curriculum complet (30 leçons), Mode Strict.
+- [x] **Itération 26** : Portage vers **.NET 10 & Spectre.Console** (Parité fonctionnelle).
+- [x] **Itération 27** : Infrastructure de tests unitaires et couverture des moteurs .NET.
 
 ---
 
 ## 🛠️ Stack technique
 
-- **Rust** 2021
-- **Ratatui** : Framework TUI
+- **Rust** (Ratatui) & **.NET 10** (Spectre.Console)
 - **Crossterm** : Gestion du terminal
-- **Rodio** : Gestion de l'audio
-- **Serde** : Sérialisation
-- **TOML** : Configuration et leçons
+- **Rodio** : Gestion de l'audio (Rust)
+- **Tomlyn** / **Serde** : Sérialisation TOML
+- **xUnit** / **FluentAssertions** : Tests (.NET)
 
 ---
 

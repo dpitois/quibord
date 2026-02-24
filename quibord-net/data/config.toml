@@ -1,0 +1,9 @@
+theme = "Gruvbox"
+language = "fr"
+show_keyboard = true
+sound_enabled = true
+target_wpm = 60
+min_accuracy = 95.0
+show_azerty_overlay = true
+show_cheatsheet = true
+strict_mode = false

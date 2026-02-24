@@ -41,3 +41,8 @@ dist/
 build/
 release/
 releases/
+bin/
+obj/
+*.user
+*.userosscache
+*.sln.docstates

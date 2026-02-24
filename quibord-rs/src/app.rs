@@ -88,7 +88,7 @@ impl App {
                     dashboard.render(f, f.size(), &theme);
                 }
                 AppMode::LessonSelection(selection) => {
-                    Self::render_lesson_selection(f, selection, &theme);
+                    Self::render_lesson_selection(f, selection, &theme, &self.stats_manager);
                 }
                 AppMode::Qwerty(qwerty_mode) => {
                     Self::render_qwerty_mode(f, qwerty_mode, &theme);
@@ -149,6 +149,7 @@ impl App {
         frame: &mut ratatui::Frame,
         selection: &LessonSelection,
         theme: &ThemeColors,
+        stats_manager: &StatsManager,
     ) {
         use ratatui::layout::{Constraint, Direction, Layout};
         use ratatui::widgets::{Block, Borders, List, ListItem, Paragraph, Wrap};
@@ -173,15 +174,19 @@ impl App {
             .enumerate()
             .map(|(i, lesson)| {
                 let is_selected = i == selection.selected();
+                let summary = stats_manager.get_lesson_summary(&lesson.id);
+                
                 let style = if is_selected {
                     Style::default().bg(theme.accent).fg(theme.background)
                 } else {
                     Style::default().fg(theme.foreground)
                 };
 
+                let status_icon = if summary.completion_count > 0 { "✓ " } else { "  " };
+
                 ListItem::new(format!(
-                    " {:02}. {}",
-                    lesson.level, lesson.title
+                    "{} {:02}. {}",
+                    status_icon, lesson.level, lesson.title
                 ))
                 .style(style)
             })
@@ -208,6 +213,8 @@ impl App {
                     Constraint::Min(3),    // Description
                     Constraint::Length(1), // Spacer
                     Constraint::Length(5), // Stats/Info
+                    Constraint::Length(1), // Spacer
+                    Constraint::Length(4), // User Stats
                     Constraint::Min(1),    // Focus Keys
                 ])
                 .split(inner_area);
@@ -250,6 +257,29 @@ impl App {
             ];
             frame.render_widget(Paragraph::new(stats_text), details_layout[4]);
 
+            // User Stats
+            let summary = stats_manager.get_lesson_summary(&lesson.id);
+            let user_stats_text = if summary.completion_count > 0 {
+                vec![
+                    Line::from(Span::styled("Your Performance:", Style::default().fg(theme.warning).bold())),
+                    Line::from(vec![
+                        Span::styled(" • Completions: ", Style::default().fg(theme.secondary)),
+                        Span::styled(format!("{}", summary.completion_count), Style::default().fg(theme.foreground)),
+                    ]),
+                    Line::from(vec![
+                        Span::styled(" • Best WPM:    ", Style::default().fg(theme.secondary)),
+                        Span::styled(format!("{:.1}", summary.best_wpm), Style::default().fg(theme.highlight)),
+                    ]),
+                    Line::from(vec![
+                        Span::styled(" • Best Acc:    ", Style::default().fg(theme.secondary)),
+                        Span::styled(format!("{:.1}%", summary.best_accuracy), Style::default().fg(theme.highlight)),
+                    ]),
+                ]
+            } else {
+                vec![Line::from(Span::styled("Not completed yet", Style::default().fg(theme.secondary).italic()))]
+            };
+            frame.render_widget(Paragraph::new(user_stats_text), details_layout[6]);
+
             // Focus Keys
             if !lesson.focus_keys.is_empty() {
                 let keys: String = lesson.focus_keys.iter().map(|c| format!("[{}]", c)).collect::<Vec<_>>().join(" ");
@@ -258,7 +288,7 @@ impl App {
                     Line::from(Span::styled("Focus Keys:", Style::default().fg(theme.warning).bold())),
                     Line::from(Span::styled(keys, Style::default().fg(theme.highlight))),
                 ];
-                frame.render_widget(Paragraph::new(focus_text), details_layout[5]);
+                frame.render_widget(Paragraph::new(focus_text), details_layout[7]);
             }
         }
     }
