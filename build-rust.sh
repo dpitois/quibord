@@ -80,7 +80,9 @@ for target in "${TARGETS[@]}"; do
         cp "$ROOT_DIR/docs/USER_GUIDE.md" "$REL_DIR/" 2>/dev/null || true
         
         # Copy lessons data
-        cp -r data "$REL_DIR/"
+        mkdir -p "$REL_DIR/data"
+        cp -r data/* "$REL_DIR/data/"
+        cp -r "$ROOT_DIR/lessons" "$REL_DIR/data/"
         echo -e "${GREEN}✓ Copied lessons data${NC}"
         
         # Create archive

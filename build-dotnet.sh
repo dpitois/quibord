@@ -64,9 +64,9 @@ for target in "${TARGETS[@]}"; do
     cp "$ROOT_DIR/LICENSE" "$OUT_DIR/" 2>/dev/null || true
     cp "$ROOT_DIR/docs/USER_GUIDE.md" "$OUT_DIR/" 2>/dev/null || true
     
-    # Copy lessons data (from quibord-rs/data)
+    # Copy lessons data (from root lessons folder)
     mkdir -p "$OUT_DIR/data"
-    cp -r quibord-rs/data/lessons "$OUT_DIR/data/"
+    cp -r "$ROOT_DIR/lessons" "$OUT_DIR/data/"
     echo -e "${GREEN}✓ Copied lessons data${NC}"
     
     # Create archive

@@ -52,7 +52,7 @@ impl App {
         let terminal = Terminal::new(backend)?;
 
         let mut lesson_manager = LessonManager::new();
-        lesson_manager.load_from_directory("data/lessons")?;
+        lesson_manager.load_from_directory("../lessons")?;
 
         let stats_manager = StatsManager::new()?;
 

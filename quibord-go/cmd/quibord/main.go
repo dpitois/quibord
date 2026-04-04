@@ -12,14 +12,18 @@ import (
 )
 
 func main() {
-	// Base directory for data (adjust as needed)
-	baseDir := "."
-	if _, err := os.Stat("../quibord-rs/data"); err == nil {
-		baseDir = "../quibord-rs/data"
+	// Base directories
+	lessonDir := "../lessons"
+	configDir := "./data" // Local to quibord-go
+
+	// Fallback if running from root
+	if _, err := os.Stat("lessons"); err == nil {
+		lessonDir = "lessons"
+		configDir = "quibord-go/data"
 	}
 
 	// Load Config
-	cfg, err := data.LoadConfig(filepath.Join(baseDir, "config.toml"))
+	cfg, err := data.LoadConfig(filepath.Join(configDir, "config/config.toml"))
 	if err != nil {
 		// Fallback default config
 		cfg = &models.Config{
@@ -28,14 +32,14 @@ func main() {
 	}
 
 	// Load Progress
-	statsMgr := data.NewStatsManager(baseDir)
+	statsMgr := data.NewStatsManager(configDir)
 	progress, err := statsMgr.LoadProgress()
 	if err != nil {
 		progress = &models.UserProgress{}
 	}
 
 	// Lesson Manager
-	lessonMgr := data.NewLessonManager(baseDir)
+	lessonMgr := data.NewLessonManager(lessonDir)
 
 	// Initialize UI
 	m := ui.NewMainModel(cfg, progress, lessonMgr)

@@ -40,7 +40,7 @@ class Program
         {
             string rootPath = FindRootPath();
             dataPath = Path.Combine(rootPath, "quibord-net", "data");
-            lessonsPath = Path.Combine(rootPath, "quibord-rs", "data", "lessons");
+            lessonsPath = Path.Combine(rootPath, "lessons");
         }
 
         var configManager = new ConfigManager(dataPath);

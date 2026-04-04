@@ -1,6 +1,6 @@
 #!/bin/bash
 # build-all.sh
-# Execute both Rust and .NET build scripts
+# Execute Rust, .NET and Go build scripts
 
 set -e
 
@@ -12,7 +12,7 @@ BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
 echo -e "${BLUE}═══════════════════════════════════════════════════════════${NC}"
-echo -e "${BLUE}  Building ALL Quibord Versions (Rust & .NET)${NC}"
+echo -e "${BLUE}  Building ALL Quibord Versions (Rust, .NET & Go)${NC}"
 echo -e "${BLUE}═══════════════════════════════════════════════════════════${NC}"
 echo ""
 
@@ -23,6 +23,11 @@ echo ""
 
 # Build .NET
 ./build-dotnet.sh
+
+echo ""
+
+# Build Go
+./build-go.sh
 
 echo ""
 echo -e "${BLUE}═══════════════════════════════════════════════════════════${NC}"

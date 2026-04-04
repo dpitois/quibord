@@ -18,10 +18,10 @@ func NewLessonManager(baseDir string) *LessonManager {
 }
 
 func (m *LessonManager) LoadLesson(category, filename string) (*models.Lesson, error) {
-	path := filepath.Join(m.BaseDir, "lessons", category, filename)
+	path := filepath.Join(m.BaseDir, category, filename)
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, fmt.Errorf("failed to read lesson file: %w", err)
+		return nil, fmt.Errorf("failed to read lesson file %s: %w", path, err)
 	}
 
 	var lesson models.Lesson
@@ -33,10 +33,10 @@ func (m *LessonManager) LoadLesson(category, filename string) (*models.Lesson, e
 }
 
 func (m *LessonManager) ListLessons(category string) ([]string, error) {
-	dir := filepath.Join(m.BaseDir, "lessons", category)
+	dir := filepath.Join(m.BaseDir, category)
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		return nil, fmt.Errorf("failed to read directory: %w", err)
+		return nil, fmt.Errorf("failed to read directory %s: %w", dir, err)
 	}
 
 	var lessons []string
@@ -51,7 +51,7 @@ func (m *LessonManager) ListLessons(category string) ([]string, error) {
 func LoadConfig(path string) (*models.Config, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, fmt.Errorf("failed to read config file: %w", err)
+		return nil, fmt.Errorf("failed to read config file %s: %w", path, err)
 	}
 
 	var config models.Config
