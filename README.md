@@ -114,10 +114,12 @@ Téléchargez les binaires depuis [Releases](../../releases) (bientôt disponibl
 quibord/
 ├── quibord-rs/             # Application Rust (Ratatui)
 ├── quibord-net/            # Application .NET 10 (Spectre.Console)
+├── quibord-go/             # Application Go (Bubble Tea)
 ├── docs/                   # Documentation commune
 ├── iterations/             # Itérations de développement
 ├── build-rust.sh           # Script de build multi-plateforme (Rust)
 ├── build-dotnet.sh         # Script de build multi-plateforme (.NET)
+├── build-go.sh             # Script de build multi-plateforme (Go)
 └── README.md
 ```
 
@@ -131,6 +133,9 @@ Des scripts à la racine permettent de générer des archives pour Linux et Wind
 
 # Pour la version .NET
 ./build-dotnet.sh
+
+# Pour la version Go
+./build-go.sh
 ```
 
 ---
@@ -165,16 +170,17 @@ Des scripts à la racine permettent de générer des archives pour Linux et Wind
 - [x] **Itération 21-25** : Mode Combiné, Sons mécaniques, Curriculum complet (30 leçons), Mode Strict.
 - [x] **Itération 26** : Portage vers **.NET 10 & Spectre.Console** (Parité fonctionnelle).
 - [x] **Itération 27** : Infrastructure de tests unitaires et couverture des moteurs .NET.
+- [x] **Itération 28** : Portage vers **Go & Bubble Tea** (Parité fonctionnelle).
 
 ---
 
 ## 🛠️ Stack technique
 
-- **Rust** (Ratatui) & **.NET 10** (Spectre.Console)
-- **Crossterm** : Gestion du terminal
+- **Rust** (Ratatui), **.NET 10** (Spectre.Console) & **Go** (Bubble Tea)
+- **Crossterm / Bubble Tea** : Gestion du terminal
 - **Rodio** : Gestion de l'audio (Rust)
-- **Tomlyn** / **Serde** : Sérialisation TOML
-- **xUnit** / **FluentAssertions** : Tests (.NET)
+- **Tomlyn / Serde / go-toml** : Sérialisation TOML
+- **xUnit / testing** : Tests (.NET / Go)
 
 ---
 

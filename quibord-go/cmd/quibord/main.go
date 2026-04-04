@@ -3,23 +3,39 @@ package main
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/yourusername/quibord/quibord-go/internal/data"
 	"github.com/yourusername/quibord/quibord-go/internal/models"
 	"github.com/yourusername/quibord/quibord-go/internal/ui"
 )
 
 func main() {
-	// Simple config fallback for now
-	cfg := &models.Config{
-		General: models.GeneralConfig{
-			Theme: "dracula",
-		},
+	// Base directory for data (adjust as needed)
+	baseDir := "."
+	if _, err := os.Stat("../quibord-rs/data"); err == nil {
+		baseDir = "../quibord-rs/data"
+	}
+
+	// Load Config
+	cfg, err := data.LoadConfig(filepath.Join(baseDir, "config.toml"))
+	if err != nil {
+		// Fallback default config
+		cfg = &models.Config{
+			General: models.GeneralConfig{Theme: "dracula"},
+		}
+	}
+
+	// Load Progress
+	statsMgr := data.NewStatsManager(baseDir)
+	progress, err := statsMgr.LoadProgress()
+	if err != nil {
+		progress = &models.UserProgress{}
 	}
 
 	// Initialize UI
-	m := ui.NewMainModel(cfg)
-	m.Dashboard = ui.NewDashboard()
+	m := ui.NewMainModel(cfg, progress)
 
 	p := tea.NewProgram(m, tea.WithAltScreen())
 	if _, err := p.Run(); err != nil {

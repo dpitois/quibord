@@ -10,10 +10,11 @@ import (
 )
 
 type Dashboard struct {
-	cursor   int
-	choices  []string
-	width    int
-	height   int
+	cursor         int
+	choices        []string
+	selectedChoice string
+	width          int
+	height         int
 }
 
 func NewDashboard() *Dashboard {
@@ -48,8 +49,8 @@ func (d *Dashboard) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				d.cursor++
 			}
 		case "enter":
-			// TODO: Handle selection
-			if d.cursor == len(d.choices)-1 {
+			d.selectedChoice = d.choices[d.cursor]
+			if d.selectedChoice == "Quit" {
 				return d, tea.Quit
 			}
 		}
