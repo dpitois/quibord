@@ -2,6 +2,7 @@ package ui
 
 import (
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/dpitois/quibord/quibord-go/internal/data"
 	"github.com/dpitois/quibord/quibord-go/internal/models"
 )
 
@@ -16,10 +17,14 @@ const (
 	AboutScreen
 )
 
+// Message sent when a screen wants to return to the dashboard
+type BackToDashboardMsg struct{}
+
 type MainModel struct {
 	CurrentScreen Screen
 	Config        *models.Config
 	Progress      *models.UserProgress
+	LessonMgr     *data.LessonManager
 	
 	Dashboard *Dashboard
 	Qwerty    *QwertyScreenModel
@@ -32,28 +37,18 @@ type MainModel struct {
 	Height int
 }
 
-func NewMainModel(cfg *models.Config, progress *models.UserProgress) *MainModel {
+func NewMainModel(cfg *models.Config, progress *models.UserProgress, lm *data.LessonManager) *MainModel {
 	m := &MainModel{
 		CurrentScreen: DashboardScreen,
 		Config:        cfg,
 		Progress:      progress,
+		LessonMgr:     lm,
 	}
 	m.Dashboard = NewDashboard()
 	m.Stats = NewStatsScreen(progress)
 	m.About = NewAboutScreen()
 	m.ConfigScr = NewConfigScreen(cfg)
 	
-	// Default lesson for now
-	defaultLesson := &models.Lesson{
-		Level: 1,
-		Title: "Home Row",
-		Exercises: []models.Exercise{
-			{Content: "asdf asdf asdf jkl; jkl;"},
-		},
-	}
-	m.Qwerty = NewQwertyScreen(defaultLesson)
-	m.Vim = NewVimScreen(defaultLesson)
-
 	return m
 }
 
@@ -70,14 +65,18 @@ func (m *MainModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.Height = msg.Height
 		
 		m.Dashboard.Update(msg)
-		m.Qwerty.Update(msg)
-		m.Vim.Update(msg)
+		if m.Qwerty != nil { m.Qwerty.Update(msg) }
+		if m.Vim != nil { m.Vim.Update(msg) }
 		m.Stats.Update(msg)
 		m.About.Update(msg)
 		m.ConfigScr.Update(msg)
 	}
 
 	switch msg := msg.(type) {
+	case BackToDashboardMsg:
+		m.CurrentScreen = DashboardScreen
+		return m, nil
+
 	case tea.KeyMsg:
 		switch msg.String() {
 		case "ctrl+c":
@@ -105,9 +104,18 @@ func (m *MainModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.Dashboard.selectedChoice != "" {
 			switch m.Dashboard.selectedChoice {
 			case "QWERTY Training":
-				m.CurrentScreen = QwertyScreen
+				// Load real lesson 1
+				lesson, err := m.LessonMgr.LoadLesson("qwerty", "track_01.toml")
+				if err == nil {
+					m.Qwerty = NewQwertyScreen(lesson)
+					m.CurrentScreen = QwertyScreen
+				}
 			case "Vim Introduction":
-				m.CurrentScreen = VimScreen
+				lesson, err := m.LessonMgr.LoadLesson("vim", "track_01.toml")
+				if err == nil {
+					m.Vim = NewVimScreen(lesson)
+					m.CurrentScreen = VimScreen
+				}
 			case "Statistics":
 				m.CurrentScreen = StatsScreen
 			case "About":
@@ -150,16 +158,15 @@ func (m *MainModel) View() string {
 	case DashboardScreen:
 		return m.Dashboard.View()
 	case QwertyScreen:
-		return m.Qwerty.View()
+		if m.Qwerty != nil { return m.Qwerty.View() }
 	case VimScreen:
-		return m.Vim.View()
+		if m.Vim != nil { return m.Vim.View() }
 	case StatsScreen:
 		return m.Stats.View()
 	case AboutScreen:
 		return m.About.View()
 	case ConfigScreen:
 		return m.ConfigScr.View()
-	default:
-		return "Screen not implemented yet..."
 	}
+	return "Loading..."
 }

@@ -34,8 +34,11 @@ func main() {
 		progress = &models.UserProgress{}
 	}
 
+	// Lesson Manager
+	lessonMgr := data.NewLessonManager(baseDir)
+
 	// Initialize UI
-	m := ui.NewMainModel(cfg, progress)
+	m := ui.NewMainModel(cfg, progress, lessonMgr)
 
 	p := tea.NewProgram(m, tea.WithAltScreen())
 	if _, err := p.Run(); err != nil {

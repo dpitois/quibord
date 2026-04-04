@@ -13,25 +13,32 @@ import (
 )
 
 type QwertyScreenModel struct {
-	lesson   *models.Lesson
-	engine   *engine.QwertyEngine
-	keyboard *components.Keyboard
-	width    int
-	height   int
+	lesson                *models.Lesson
+	currentExerciseIndex  int
+	engine                *engine.QwertyEngine
+	keyboard              *components.Keyboard
+	isLessonComplete      bool
+	width                 int
+	height                int
 }
 
 func NewQwertyScreen(lesson *models.Lesson) *QwertyScreenModel {
-	// Simple case: first exercise
-	content := ""
-	if len(lesson.Exercises) > 0 {
-		content = lesson.Exercises[0].Content
-	}
-
-	return &QwertyScreenModel{
+	m := &QwertyScreenModel{
 		lesson:   lesson,
-		engine:   engine.NewQwertyEngine(content),
 		keyboard: components.NewKeyboard(),
 	}
+	m.loadExercise(0)
+	return m
+}
+
+func (m *QwertyScreenModel) loadExercise(index int) {
+	if index >= len(m.lesson.Exercises) {
+		m.isLessonComplete = true
+		return
+	}
+	m.currentExerciseIndex = index
+	m.engine = engine.NewQwertyEngine(m.lesson.Exercises[index].Content)
+	m.engine.Start()
 }
 
 func (m *QwertyScreenModel) Init() tea.Cmd {
@@ -43,16 +50,20 @@ func (m *QwertyScreenModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.KeyMsg:
 		switch msg.String() {
 		case "esc":
-			// TODO: Back to dashboard
-			return m, nil
+			return m, func() tea.Msg { return BackToDashboardMsg{} }
 		case "backspace":
-			m.engine.HandleBackspace()
+			if !m.engine.IsFinished {
+				m.engine.HandleBackspace()
+			}
 		case "enter":
+			if m.isLessonComplete {
+				return m, func() tea.Msg { return BackToDashboardMsg{} }
+			}
 			if m.engine.IsFinished {
-				// TODO: Next exercise or finish lesson
+				m.loadExercise(m.currentExerciseIndex + 1)
 			}
 		default:
-			if len(msg.Runes) > 0 {
+			if !m.engine.IsFinished && len(msg.Runes) > 0 {
 				m.engine.HandleInput(msg.Runes[0])
 			}
 		}
@@ -63,7 +74,7 @@ func (m *QwertyScreenModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	// Update keyboard highlight
-	if !m.engine.IsFinished {
+	if !m.isLessonComplete && !m.engine.IsFinished {
 		targetRunes := []rune(m.engine.TargetText)
 		currentIndex := len([]rune(m.engine.InputText))
 		if currentIndex < len(targetRunes) {
@@ -77,8 +88,14 @@ func (m *QwertyScreenModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m *QwertyScreenModel) View() string {
 	var s strings.Builder
 
+	if m.isLessonComplete {
+		return m.renderSummary()
+	}
+
 	// Header
 	s.WriteString(styles.HeaderStyle.Render(fmt.Sprintf("Level %d: %s", m.lesson.Level, m.lesson.Title)))
+	s.WriteString("\n")
+	s.WriteString(lipgloss.NewStyle().Foreground(styles.MutedColor).Render(fmt.Sprintf("Exercise %d/%d", m.currentExerciseIndex+1, len(m.lesson.Exercises))))
 	s.WriteString("\n\n")
 
 	// Stats Row
@@ -91,11 +108,31 @@ func (m *QwertyScreenModel) View() string {
 	s.WriteString(m.renderTextDisplay())
 	s.WriteString("\n\n")
 
-	// Keyboard
-	s.WriteString(m.keyboard.View())
+	// Feedback / Instructions
+	if m.engine.IsFinished {
+		s.WriteString(lipgloss.NewStyle().Foreground(styles.SuccessColor).Bold(true).Render("✓ Exercise Complete!"))
+		s.WriteString("\n")
+		s.WriteString(lipgloss.NewStyle().Foreground(styles.AccentColor).Render("Press [Enter] for next exercise"))
+	} else {
+		s.WriteString(m.keyboard.View())
+	}
 	s.WriteString("\n\n")
 
 	s.WriteString(styles.HelpStyle.Render("[Esc] Menu  [Backspace] Correct  [q] Quit"))
+
+	main := styles.MainContainer.Render(s.String())
+	return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, main)
+}
+
+func (m *QwertyScreenModel) renderSummary() string {
+	var s strings.Builder
+	s.WriteString(styles.HeaderStyle.Render("Lesson Complete!"))
+	s.WriteString("\n\n")
+	s.WriteString(fmt.Sprintf("You've finished %s\n\n", m.lesson.Title))
+	
+	s.WriteString(lipgloss.NewStyle().Foreground(styles.AccentColor).Render("Great job!"))
+	s.WriteString("\n\n")
+	s.WriteString(styles.HelpStyle.Render("Press [Enter] to return to Dashboard"))
 
 	main := styles.MainContainer.Render(s.String())
 	return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, main)
@@ -119,7 +156,7 @@ func (m *QwertyScreenModel) renderTextDisplay() string {
 		case engine.StateError:
 			style = style.Foreground(styles.BGColor).Background(styles.ErrorColor)
 		case engine.StateNone:
-			if i == len([]rune(m.engine.InputText)) {
+			if i == len([]rune(m.engine.InputText)) && !m.engine.IsFinished {
 				style = style.Underline(true).Bold(true).Foreground(styles.AccentColor)
 			} else {
 				style = style.Foreground(styles.MutedColor)
