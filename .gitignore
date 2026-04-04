@@ -46,3 +46,12 @@ obj/
 *.user
 *.userosscache
 *.sln.docstates
+
+# Go
+quibord-go/quibord
+**/quibord-go/quibord
+quibord-go/bin/
+quibord-go/vendor/
+*.exe
+*.test
+
