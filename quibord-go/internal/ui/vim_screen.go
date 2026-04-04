@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -18,6 +19,10 @@ type VimScreenModel struct {
 	engine               *engine.VimEngine
 	cheatsheet           *components.VimCheatsheet
 	isLessonComplete     bool
+	
+	// Stats
+	startTime            time.Time
+	
 	width                int
 	height               int
 }
@@ -26,10 +31,12 @@ func NewVimScreen(lesson *models.Lesson) *VimScreenModel {
 	m := &VimScreenModel{
 		lesson:     lesson,
 		cheatsheet: components.NewVimCheatsheet(),
+		startTime:  time.Now(),
 	}
 	m.loadExercise(0)
 	return m
 }
+
 
 func (m *VimScreenModel) loadExercise(index int) {
 	if index >= len(m.lesson.Exercises) {
@@ -38,6 +45,16 @@ func (m *VimScreenModel) loadExercise(index int) {
 	}
 	m.currentExerciseIndex = index
 	m.engine = engine.NewVimEngine(&m.lesson.Exercises[index])
+}
+
+func (m *VimScreenModel) buildSession() *models.Session {
+	duration := time.Since(m.startTime)
+	return &models.Session{
+		Date:               time.Now(),
+		DurationSeconds:    int(duration.Seconds()),
+		LessonID:           m.lesson.ID,
+		ExercisesCompleted: m.currentExerciseIndex,
+	}
 }
 
 func (m *VimScreenModel) Init() tea.Cmd {
@@ -52,11 +69,11 @@ func (m *VimScreenModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.engine.Mode == engine.ModeInsert {
 				m.engine.Mode = engine.ModeNormal
 			} else {
-				return m, func() tea.Msg { return BackToDashboardMsg{} }
+				return m, func() tea.Msg { return BackToDashboardMsg{Session: m.buildSession()} }
 			}
 		case "enter":
 			if m.isLessonComplete {
-				return m, func() tea.Msg { return BackToDashboardMsg{} }
+				return m, func() tea.Msg { return BackToDashboardMsg{Session: m.buildSession()} }
 			}
 			if m.engine.IsFinished() {
 				m.loadExercise(m.currentExerciseIndex + 1)

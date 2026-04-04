@@ -142,3 +142,34 @@ type GlobalStats struct {
 	VimCommandsMastered []string       `json:"vim_commands_mastered"`
 	VimEfficiencyScore  float64        `json:"vim_efficiency_score"`
 }
+
+func (p *UserProgress) AddSession(s Session) {
+	p.Sessions = append(p.Sessions, s)
+	p.LastSession = s.Date
+	p.GlobalStats.TotalSessions++
+	p.GlobalStats.TotalTimeMinutes += s.DurationSeconds / 60
+
+	// Update QWERTY stats if applicable
+	if s.WPMAvg > 0 {
+		p.GlobalStats.QwertyWPMCurrent = s.WPMAvg
+		if s.WPMAvg > p.GlobalStats.QwertyWPMBest {
+			p.GlobalStats.QwertyWPMBest = s.WPMAvg
+		}
+	}
+
+	if s.AccuracyAvg > 0 {
+		p.GlobalStats.AccuracyCurrent = s.AccuracyAvg
+		if s.AccuracyAvg > p.GlobalStats.AccuracyBest {
+			p.GlobalStats.AccuracyBest = s.AccuracyAvg
+		}
+	}
+
+	// Update Problematic Keys
+	if p.GlobalStats.ProblematicKeys == nil {
+		p.GlobalStats.ProblematicKeys = make(map[string]int)
+	}
+	for _, err := range s.Errors {
+		p.GlobalStats.ProblematicKeys[err.Expected]++
+	}
+}
+

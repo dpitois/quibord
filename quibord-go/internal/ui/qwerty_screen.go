@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -18,14 +19,22 @@ type QwertyScreenModel struct {
 	engine                *engine.QwertyEngine
 	keyboard              *components.Keyboard
 	isLessonComplete      bool
+	
+	// Aggregated stats
+	lessonStartTime       time.Time
+	totalCorrectChars     int
+	totalTypedChars       int
+	allErrors             []models.KeyError
+	
 	width                 int
 	height                int
 }
 
 func NewQwertyScreen(lesson *models.Lesson) *QwertyScreenModel {
 	m := &QwertyScreenModel{
-		lesson:   lesson,
-		keyboard: components.NewKeyboard(),
+		lesson:          lesson,
+		keyboard:        components.NewKeyboard(),
+		lessonStartTime: time.Now(),
 	}
 	m.loadExercise(0)
 	return m
@@ -36,9 +45,74 @@ func (m *QwertyScreenModel) loadExercise(index int) {
 		m.isLessonComplete = true
 		return
 	}
+	
+	// Collect stats from previous engine before loading new one
+	if m.engine != nil {
+		m.totalCorrectChars += m.engine.CorrectChars
+		m.totalTypedChars += m.engine.TotalChars
+		
+		// Collect errors (simplified context for now)
+		targetRunes := []rune(m.engine.TargetText)
+		inputRunes := []rune(m.engine.InputText)
+		for i, r := range inputRunes {
+			if i < len(targetRunes) && r != targetRunes[i] {
+				m.allErrors = append(m.allErrors, models.KeyError{
+					Expected:  string(targetRunes[i]),
+					Pressed:   string(r),
+					Timestamp: time.Now(),
+				})
+			}
+		}
+	}
+
 	m.currentExerciseIndex = index
 	m.engine = engine.NewQwertyEngine(m.lesson.Exercises[index].Content)
 	m.engine.Start()
+}
+
+
+func (m *QwertyScreenModel) buildSession() *models.Session {
+	// Add current engine stats if not already added (e.g. if quitting early)
+	correct := m.totalCorrectChars
+	total := m.totalTypedChars
+	errors := m.allErrors
+
+	if m.engine != nil && !m.engine.StartTime.IsZero() {
+		correct += m.engine.CorrectChars
+		total += m.engine.TotalChars
+		
+		targetRunes := []rune(m.engine.TargetText)
+		inputRunes := []rune(m.engine.InputText)
+		for i, r := range inputRunes {
+			if i < len(targetRunes) && r != targetRunes[i] {
+				errors = append(errors, models.KeyError{
+					Expected:  string(targetRunes[i]),
+					Pressed:   string(r),
+					Timestamp: time.Now(),
+				})
+			}
+		}
+	}
+
+	if total == 0 {
+		return nil
+	}
+
+	duration := time.Since(m.lessonStartTime)
+	accuracy := (float64(correct) / float64(total)) * 100.0
+	
+	// WPM calculation: (total chars / 5) / minutes
+	wpm := (float64(total) / 5.0) / (duration.Minutes())
+
+	return &models.Session{
+		Date:               time.Now(),
+		DurationSeconds:    int(duration.Seconds()),
+		LessonID:           m.lesson.ID,
+		ExercisesCompleted: m.currentExerciseIndex,
+		WPMAvg:             wpm,
+		AccuracyAvg:        accuracy,
+		Errors:             errors,
+	}
 }
 
 func (m *QwertyScreenModel) Init() tea.Cmd {
@@ -50,14 +124,14 @@ func (m *QwertyScreenModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.KeyMsg:
 		switch msg.String() {
 		case "esc":
-			return m, func() tea.Msg { return BackToDashboardMsg{} }
+			return m, func() tea.Msg { return BackToDashboardMsg{Session: m.buildSession()} }
 		case "backspace":
 			if !m.engine.IsFinished {
 				m.engine.HandleBackspace()
 			}
 		case "enter":
 			if m.isLessonComplete {
-				return m, func() tea.Msg { return BackToDashboardMsg{} }
+				return m, func() tea.Msg { return BackToDashboardMsg{Session: m.buildSession()} }
 			}
 			if m.engine.IsFinished {
 				m.loadExercise(m.currentExerciseIndex + 1)

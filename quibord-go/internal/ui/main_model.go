@@ -18,13 +18,16 @@ const (
 )
 
 // Message sent when a screen wants to return to the dashboard
-type BackToDashboardMsg struct{}
+type BackToDashboardMsg struct {
+	Session *models.Session
+}
 
 type MainModel struct {
 	CurrentScreen Screen
 	Config        *models.Config
 	Progress      *models.UserProgress
 	LessonMgr     *data.LessonManager
+	StatsMgr      *data.StatsManager
 	
 	Dashboard *Dashboard
 	Qwerty    *QwertyScreenModel
@@ -37,12 +40,13 @@ type MainModel struct {
 	Height int
 }
 
-func NewMainModel(cfg *models.Config, progress *models.UserProgress, lm *data.LessonManager) *MainModel {
+func NewMainModel(cfg *models.Config, progress *models.UserProgress, lm *data.LessonManager, sm *data.StatsManager) *MainModel {
 	m := &MainModel{
 		CurrentScreen: DashboardScreen,
 		Config:        cfg,
 		Progress:      progress,
 		LessonMgr:     lm,
+		StatsMgr:      sm,
 	}
 	m.Dashboard = NewDashboard()
 	m.Stats = NewStatsScreen(progress)
@@ -51,6 +55,7 @@ func NewMainModel(cfg *models.Config, progress *models.UserProgress, lm *data.Le
 	
 	return m
 }
+
 
 func (m *MainModel) Init() tea.Cmd {
 	return nil
@@ -74,6 +79,12 @@ func (m *MainModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	switch msg := msg.(type) {
 	case BackToDashboardMsg:
+		if msg.Session != nil {
+			m.Progress.AddSession(*msg.Session)
+			m.StatsMgr.SaveProgress(m.Progress)
+			// Refresh stats screen with new data
+			m.Stats = NewStatsScreen(m.Progress)
+		}
 		m.CurrentScreen = DashboardScreen
 		return m, nil
 
