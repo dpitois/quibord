@@ -9,7 +9,7 @@ import (
 func TestLessonManager(t *testing.T) {
 	// Create a temporary directory for testing
 	tmpDir := t.TempDir()
-	lessonDir := filepath.Join(tmpDir, "lessons", "qwerty")
+	lessonDir := filepath.Join(tmpDir, "qwerty") // No "lessons" subdirectory here
 	if err := os.MkdirAll(lessonDir, 0755); err != nil {
 		t.Fatalf("failed to create test directory: %v", err)
 	}
@@ -17,7 +17,7 @@ func TestLessonManager(t *testing.T) {
 	testLesson := `
 id = "test_lesson"
 level = 1
-category = "QwertyLetters"
+category = "qwerty_letters"
 title = "Test"
 description = "Test lesson"
 target_wpm = 40
@@ -26,7 +26,7 @@ target_accuracy = 95.0
 [[exercises]]
 id = "ex1"
 content = "asdf"
-display_mode = "TypeToCopy"
+display_mode = "type_to_copy"
 `
 	err := os.WriteFile(filepath.Join(lessonDir, "level_01.toml"), []byte(testLesson), 0644)
 	if err != nil {

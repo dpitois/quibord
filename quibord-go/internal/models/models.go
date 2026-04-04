@@ -7,42 +7,38 @@ import (
 type LessonCategory string
 
 const (
-	QwertyLetters     LessonCategory = "QwertyLetters"
-	QwertySymbols     LessonCategory = "QwertySymbols"
-	QwertyProblematic LessonCategory = "QwertyProblematic"
-	QwertyWords       LessonCategory = "QwertyWords"
-	QwertyCode        LessonCategory = "QwertyCode"
-	VimNavigation     LessonCategory = "VimNavigation"
-	VimEditing        LessonCategory = "VimEditing"
-	VimTextObjects    LessonCategory = "VimTextObjects"
-	VimAdvanced       LessonCategory = "VimAdvanced"
-	Combined          LessonCategory = "Combined"
+	QwertyLetters     LessonCategory = "qwerty_letters"
+	QwertySymbols     LessonCategory = "qwerty_symbols"
+	QwertyProblematic LessonCategory = "qwerty_problematic"
+	QwertyWords       LessonCategory = "qwerty_words"
+	QwertyCode        LessonCategory = "qwerty_code"
+	VimNavigation     LessonCategory = "vim_navigation"
+	VimEditing        LessonCategory = "vim_editing"
+	VimTextObjects    LessonCategory = "vim_text_objects"
+	VimAdvanced       LessonCategory = "vim_advanced"
+	Combined          LessonCategory = "combined"
 )
 
 type DisplayMode string
 
 const (
-	TypeToCopy        DisplayMode = "TypeToCopy"
-	VimNavigationMode DisplayMode = "VimNavigation"
-	VimCommandMode    DisplayMode = "VimCommand"
-	RefactorChallenge DisplayMode = "RefactorChallenge"
+	TypeToCopy        DisplayMode = "type_to_copy"
+	VimNavigationMode DisplayMode = "vim_navigation"
+	VimCommandMode    DisplayMode = "vim_command"
+	RefactorChallenge DisplayMode = "refactor_challenge"
 )
 
 type Exercise struct {
-	ID           string      `toml:"id"`
-	Content      string      `toml:"content"`
-	DisplayMode  DisplayMode `toml:"display_mode"`
-	VimTarget    *VimTarget  `toml:"vim_target,omitempty"`
-	Hint         string      `toml:"hint,omitempty"`
-	Grid         []string    `toml:"grid,omitempty"`
-	CursorStart  []int       `toml:"cursor_start,omitempty"`
-	RequiredCmds []string    `toml:"required_commands,omitempty"`
-}
-
-type VimTarget struct {
-	StartPosition   []int  `toml:"start_position"`
-	TargetPosition  []int  `toml:"target_position"`
-	RequiredCommand string `toml:"required_command"`
+	ID                   string      `toml:"id"`
+	Content              string      `toml:"content"`
+	DisplayMode          DisplayMode `toml:"display_mode"`
+	Task                 string      `toml:"task"`
+	ExpectedFinalContent string      `toml:"expected_final_content"`
+	TargetLineCol        []int       `toml:"target_line_col"`
+	Hint                 string      `toml:"hint"`
+	Grid                 []string    `toml:"grid"`
+	CursorStart          []int       `toml:"cursor_start"`
+	RequiredCmds         []string    `toml:"required_commands"`
 }
 
 type Lesson struct {

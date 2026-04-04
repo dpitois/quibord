@@ -2,11 +2,15 @@ package engine
 
 import (
 	"testing"
+	"github.com/dpitois/quibord/quibord-go/internal/models"
 )
 
 func TestVimEngine_Navigation(t *testing.T) {
-	content := "line 1\nline 2"
-	e := NewVimEngine(content)
+	ex := &models.Exercise{
+		Content: "line 1\nline 2",
+		DisplayMode: models.VimNavigationMode,
+	}
+	e := NewVimEngine(ex)
 
 	// Test initial position
 	if e.CursorRow != 0 || e.CursorCol != 0 {
@@ -39,7 +43,12 @@ func TestVimEngine_Navigation(t *testing.T) {
 }
 
 func TestVimEngine_Modes(t *testing.T) {
-	e := NewVimEngine("test")
+	ex := &models.Exercise{
+		Content: "test",
+		ExpectedFinalContent: "test",
+		DisplayMode: models.VimCommandMode,
+	}
+	e := NewVimEngine(ex)
 
 	// Start in Normal
 	if e.Mode != ModeNormal {
@@ -61,7 +70,7 @@ func TestVimEngine_Modes(t *testing.T) {
 	// Switch back to Normal (simulated Esc is handled in Screen, but engine can be set)
 	e.Mode = ModeNormal
 	e.HandleInput('h') // Move cursor back to 'x'
-	e.HandleInput('x') // Delete char
+	e.HandleInput('x') // Delete char 'x'
 	if e.Lines[0] != "test" {
 		t.Errorf("expected test, got %s", e.Lines[0])
 	}
