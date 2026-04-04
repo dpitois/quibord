@@ -6,10 +6,10 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/yourusername/quibord/quibord-go/internal/engine"
-	"github.com/yourusername/quibord/quibord-go/internal/models"
-	"github.com/yourusername/quibord/quibord-go/internal/ui/components"
-	"github.com/yourusername/quibord/quibord-go/internal/ui/styles"
+	"github.com/dpitois/quibord/quibord-go/internal/engine"
+	"github.com/dpitois/quibord/quibord-go/internal/models"
+	"github.com/dpitois/quibord/quibord-go/internal/ui/components"
+	"github.com/dpitois/quibord/quibord-go/internal/ui/styles"
 )
 
 type QwertyScreenModel struct {

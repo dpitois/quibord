@@ -1,4 +1,4 @@
-module github.com/yourusername/quibord/quibord-go
+module github.com/dpitois/quibord/quibord-go
 
 go 1.24.4
 

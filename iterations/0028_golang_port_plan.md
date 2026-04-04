@@ -28,7 +28,7 @@ The `quibord` project currently has implementations in Rust (`quibord-rs`) and .
 - Copy this approved plan to `iterations/0028_golang_port_plan.md` to keep a permanent record of the iteration.
 
 ### Step 1: Project Setup and Core Models
-- Initialize Go module `github.com/yourusername/quibord/quibord-go` in the `quibord-go` directory.
+- Initialize Go module `github.com/dpitois/quibord/quibord-go` in the `quibord-go` directory.
 - Define domain structs in `internal/models` for `Lesson`, `Config`, `Stats`, and `UserProgress`.
 - Implement data loading functions in `internal/data` using `go-toml/v2` to read the shared TOML files.
 - Write unit tests for data parsing.

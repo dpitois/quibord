@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/pelletier/go-toml/v2"
-	"github.com/yourusername/quibord/quibord-go/internal/models"
+	"github.com/dpitois/quibord/quibord-go/internal/models"
 )
 
 type LessonManager struct {

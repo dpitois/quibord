@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/yourusername/quibord/quibord-go/internal/models"
+	"github.com/dpitois/quibord/quibord-go/internal/models"
 )
 
 type StatsManager struct {

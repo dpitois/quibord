@@ -68,11 +68,11 @@ func TestQwertyEngineWPM(t *testing.T) {
 	e.Start()
 	// Mock start time to 1 minute ago
 	e.StartTime = time.Now().Add(-1 * time.Minute)
-	
+
 	for _, char := range "hello world" {
 		e.HandleInput(char)
 	}
-	
+
 	wpm := e.GetWPM()
 	// "hello world" is 11 chars. 11/5 = 2.2 words. In 1 minute = 2.2 WPM.
 	if wpm < 2.1 || wpm > 2.3 {

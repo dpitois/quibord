@@ -13,14 +13,14 @@ const (
 )
 
 type QwertyEngine struct {
-	TargetText    string
-	InputText     string
-	StartTime     time.Time
-	EndTime       time.Time
-	TotalChars    int
-	CorrectChars  int
-	ErrorCount    int
-	IsFinished    bool
+	TargetText      string
+	InputText       string
+	StartTime       time.Time
+	EndTime         time.Time
+	TotalChars      int
+	CorrectChars    int
+	ErrorCount      int
+	IsFinished      bool
 	ProblematicKeys map[rune]int
 }
 

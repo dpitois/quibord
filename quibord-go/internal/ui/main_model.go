@@ -2,7 +2,7 @@ package ui
 
 import (
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/yourusername/quibord/quibord-go/internal/models"
+	"github.com/dpitois/quibord/quibord-go/internal/models"
 )
 
 type Screen int
@@ -20,12 +20,12 @@ type MainModel struct {
 	CurrentScreen Screen
 	Config        *models.Config
 	Progress      *models.UserProgress
-	
-	Dashboard    *Dashboard
-	Qwerty       *QwertyScreenModel
-	Vim          *VimScreenModel
-	Stats        *StatsScreenModel
-	
+
+	Dashboard *Dashboard
+	Qwerty    *QwertyScreenModel
+	Vim       *VimScreenModel
+	Stats     *StatsScreenModel
+
 	Width  int
 	Height int
 }
@@ -38,7 +38,7 @@ func NewMainModel(cfg *models.Config, progress *models.UserProgress) *MainModel 
 	}
 	m.Dashboard = NewDashboard()
 	m.Stats = NewStatsScreen(progress)
-	
+
 	// Default lesson for now
 	defaultLesson := &models.Lesson{
 		Level: 1,
@@ -86,7 +86,7 @@ func (m *MainModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		var d tea.Model
 		d, cmd = m.Dashboard.Update(msg)
 		m.Dashboard = d.(*Dashboard)
-		
+
 		// Handle screen transitions from dashboard
 		if m.Dashboard.selectedChoice != "" {
 			switch m.Dashboard.selectedChoice {

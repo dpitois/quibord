@@ -29,34 +29,34 @@ const (
 )
 
 type Exercise struct {
-	ID             string      `toml:"id"`
-	Content        string      `toml:"content"`
-	DisplayMode    DisplayMode `toml:"display_mode"`
-	VimTarget      *VimTarget  `toml:"vim_target,omitempty"`
-	Hint           string      `toml:"hint,omitempty"`
-	Grid           []string    `toml:"grid,omitempty"`
-	CursorStart    []int       `toml:"cursor_start,omitempty"`
-	RequiredCmds   []string    `toml:"required_commands,omitempty"`
+	ID           string      `toml:"id"`
+	Content      string      `toml:"content"`
+	DisplayMode  DisplayMode `toml:"display_mode"`
+	VimTarget    *VimTarget  `toml:"vim_target,omitempty"`
+	Hint         string      `toml:"hint,omitempty"`
+	Grid         []string    `toml:"grid,omitempty"`
+	CursorStart  []int       `toml:"cursor_start,omitempty"`
+	RequiredCmds []string    `toml:"required_commands,omitempty"`
 }
 
 type VimTarget struct {
-	StartPosition []int  `toml:"start_position"`
-	TargetPosition []int `toml:"target_position"`
+	StartPosition   []int  `toml:"start_position"`
+	TargetPosition  []int  `toml:"target_position"`
 	RequiredCommand string `toml:"required_command"`
 }
 
 type Lesson struct {
-	ID               string         `toml:"id"`
-	Level            int            `toml:"level"`
-	Category         LessonCategory `toml:"category"`
-	Title            string         `toml:"title"`
-	Description      string         `toml:"description"`
-	Exercises        []Exercise     `toml:"exercises"`
-	TargetWPM        int            `toml:"target_wpm"`
-	TargetAccuracy   float64        `toml:"target_accuracy"`
-	FocusKeys        []string       `toml:"focus_keys"`
-	VimCommands      []string       `toml:"vim_commands"`
-	Hints            []string       `toml:"hints"`
+	ID                string         `toml:"id"`
+	Level             int            `toml:"level"`
+	Category          LessonCategory `toml:"category"`
+	Title             string         `toml:"title"`
+	Description       string         `toml:"description"`
+	Exercises         []Exercise     `toml:"exercises"`
+	TargetWPM         int            `toml:"target_wpm"`
+	TargetAccuracy    float64        `toml:"target_accuracy"`
+	FocusKeys         []string       `toml:"focus_keys"`
+	VimCommands       []string       `toml:"vim_commands"`
+	Hints             []string       `toml:"hints"`
 	EstimatedDuration int            `toml:"estimated_duration_minutes"`
 }
 
@@ -83,26 +83,26 @@ type QwertyConfig struct {
 }
 
 type VimConfig struct {
-	ShowCheatsheet      bool   `toml:"show_cheatsheet"`
-	StrictMode          bool   `toml:"strict_mode"`
-	StartInNormalMode   bool   `toml:"start_in_normal_mode"`
-	CheatSheetLayout    string `toml:"cheat_sheet_layout"`
+	ShowCheatsheet    bool   `toml:"show_cheatsheet"`
+	StrictMode        bool   `toml:"strict_mode"`
+	StartInNormalMode bool   `toml:"start_in_normal_mode"`
+	CheatSheetLayout  string `toml:"cheat_sheet_layout"`
 }
 
 type ProgressionConfig struct {
-	DailyGoalMinutes   int  `toml:"daily_goal_minutes"`
-	ReminderEnabled    bool `toml:"reminder_enabled"`
-	AutoUnlockLessons  bool `toml:"auto_unlock_lessons"`
+	DailyGoalMinutes  int  `toml:"daily_goal_minutes"`
+	ReminderEnabled   bool `toml:"reminder_enabled"`
+	AutoUnlockLessons bool `toml:"auto_unlock_lessons"`
 }
 
 type UserProgress struct {
-	UserID         string       `json:"user_id"`
-	CreatedAt      time.Time    `json:"created_at"`
-	LastSession    time.Time    `json:"last_session"`
-	CurrentLevel   CurrentLevel `json:"current_level"`
-	Sessions       []Session    `json:"sessions"`
-	GlobalStats    GlobalStats  `json:"global_stats"`
-	StreakDays     int          `json:"streak_days"`
+	UserID       string       `json:"user_id"`
+	CreatedAt    time.Time    `json:"created_at"`
+	LastSession  time.Time    `json:"last_session"`
+	CurrentLevel CurrentLevel `json:"current_level"`
+	Sessions     []Session    `json:"sessions"`
+	GlobalStats  GlobalStats  `json:"global_stats"`
+	StreakDays   int          `json:"streak_days"`
 }
 
 type CurrentLevel struct {
@@ -136,13 +136,13 @@ type VimCommandStat struct {
 }
 
 type GlobalStats struct {
-	TotalSessions       int                `json:"total_sessions"`
-	TotalTimeMinutes    int                `json:"total_time_minutes"`
-	QwertyWPMBest       float64            `json:"qwerty_wpm_best"`
-	QwertyWPMCurrent    float64            `json:"qwerty_wpm_current"`
-	AccuracyBest        float64            `json:"accuracy_best"`
-	AccuracyCurrent     float64            `json:"accuracy_current"`
-	ProblematicKeys     map[string]int     `json:"problematic_keys"`
-	VimCommandsMastered []string           `json:"vim_commands_mastered"`
-	VimEfficiencyScore  float64            `json:"vim_efficiency_score"`
+	TotalSessions       int            `json:"total_sessions"`
+	TotalTimeMinutes    int            `json:"total_time_minutes"`
+	QwertyWPMBest       float64        `json:"qwerty_wpm_best"`
+	QwertyWPMCurrent    float64        `json:"qwerty_wpm_current"`
+	AccuracyBest        float64        `json:"accuracy_best"`
+	AccuracyCurrent     float64        `json:"accuracy_current"`
+	ProblematicKeys     map[string]int `json:"problematic_keys"`
+	VimCommandsMastered []string       `json:"vim_commands_mastered"`
+	VimEfficiencyScore  float64        `json:"vim_efficiency_score"`
 }

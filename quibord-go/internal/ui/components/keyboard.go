@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
-	"github.com/yourusername/quibord/quibord-go/internal/ui/styles"
+	"github.com/dpitois/quibord/quibord-go/internal/ui/styles"
 )
 
 type Keyboard struct {

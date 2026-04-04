@@ -18,12 +18,12 @@ type VimEngine struct {
 	Mode          VimMode
 	CommandBuffer string
 	Registers     map[string]string
-	
+
 	// Editor state
-	Lines         []string
-	CursorRow     int
-	CursorCol     int
-	
+	Lines     []string
+	CursorRow int
+	CursorCol int
+
 	// Selection state
 	VisualAnchorRow int
 	VisualAnchorCol int
@@ -75,7 +75,9 @@ func (e *VimEngine) handleNormalMode(char rune) {
 		e.CursorCol = 0
 	case '$':
 		e.CursorCol = e.getLineLen(e.CursorRow) - 1
-		if e.CursorCol < 0 { e.CursorCol = 0 }
+		if e.CursorCol < 0 {
+			e.CursorCol = 0
+		}
 	case 'x':
 		e.DeleteChar()
 	}
@@ -99,11 +101,17 @@ func (e *VimEngine) handleCommandMode(char rune) {
 
 func (e *VimEngine) MoveCursor(dRow, dCol int) {
 	e.CursorRow += dRow
-	if e.CursorRow < 0 { e.CursorRow = 0 }
-	if e.CursorRow >= len(e.Lines) { e.CursorRow = len(e.Lines) - 1 }
+	if e.CursorRow < 0 {
+		e.CursorRow = 0
+	}
+	if e.CursorRow >= len(e.Lines) {
+		e.CursorRow = len(e.Lines) - 1
+	}
 
 	e.CursorCol += dCol
-	if e.CursorCol < 0 { e.CursorCol = 0 }
+	if e.CursorCol < 0 {
+		e.CursorCol = 0
+	}
 	lineLen := e.getLineLen(e.CursorRow)
 	if e.CursorCol >= lineLen && lineLen > 0 {
 		e.CursorCol = lineLen - 1
@@ -130,11 +138,13 @@ func (e *VimEngine) MoveToPrevWord() {
 
 func (e *VimEngine) DeleteChar() {
 	lineLen := e.getLineLen(e.CursorRow)
-	if lineLen == 0 { return }
-	
+	if lineLen == 0 {
+		return
+	}
+
 	lineRunes := []rune(e.Lines[e.CursorRow])
 	e.Lines[e.CursorRow] = string(append(lineRunes[:e.CursorCol], lineRunes[e.CursorCol+1:]...))
-	
+
 	if e.CursorCol >= len(e.Lines[e.CursorRow]) && e.CursorCol > 0 {
 		e.CursorCol--
 	}

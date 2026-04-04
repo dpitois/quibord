@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/yourusername/quibord/quibord-go/internal/data"
-	"github.com/yourusername/quibord/quibord-go/internal/models"
-	"github.com/yourusername/quibord/quibord-go/internal/ui"
+	"github.com/dpitois/quibord/quibord-go/internal/data"
+	"github.com/dpitois/quibord/quibord-go/internal/models"
+	"github.com/dpitois/quibord/quibord-go/internal/ui"
 )
 
 func main() {

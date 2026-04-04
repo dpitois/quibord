@@ -6,8 +6,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/yourusername/quibord/quibord-go/internal/models"
-	"github.com/yourusername/quibord/quibord-go/internal/ui/styles"
+	"github.com/dpitois/quibord/quibord-go/internal/models"
+	"github.com/dpitois/quibord/quibord-go/internal/ui/styles"
 )
 
 type StatsScreenModel struct {
@@ -46,11 +46,11 @@ func (m *StatsScreenModel) View() string {
 	s.WriteString("\n\n")
 
 	gs := m.progress.GlobalStats
-	
+
 	s.WriteString(fmt.Sprintf("Total Sessions: %d\n", gs.TotalSessions))
 	s.WriteString(fmt.Sprintf("Total Time: %d mins\n", gs.TotalTimeMinutes))
 	s.WriteString("\n")
-	
+
 	s.WriteString(lipgloss.NewStyle().Foreground(styles.AccentColor).Render("QWERTY Stats\n"))
 	s.WriteString(fmt.Sprintf(" Best WPM: %.1f\n", gs.QwertyWPMBest))
 	s.WriteString(fmt.Sprintf(" Accuracy: %.1f%%\n", gs.AccuracyBest))

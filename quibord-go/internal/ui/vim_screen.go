@@ -6,10 +6,10 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/yourusername/quibord/quibord-go/internal/engine"
-	"github.com/yourusername/quibord/quibord-go/internal/models"
-	"github.com/yourusername/quibord/quibord-go/internal/ui/components"
-	"github.com/yourusername/quibord/quibord-go/internal/ui/styles"
+	"github.com/dpitois/quibord/quibord-go/internal/engine"
+	"github.com/dpitois/quibord/quibord-go/internal/models"
+	"github.com/dpitois/quibord/quibord-go/internal/ui/components"
+	"github.com/dpitois/quibord/quibord-go/internal/ui/styles"
 )
 
 type VimScreenModel struct {
@@ -72,7 +72,7 @@ func (m *VimScreenModel) View() string {
 
 	// Editor Area
 	editor := m.renderEditor()
-	
+
 	// Layout: Editor + Cheatsheet
 	content := lipgloss.JoinHorizontal(lipgloss.Top, editor, m.cheatsheet.View())
 	s.WriteString(content)
@@ -90,7 +90,7 @@ func (m *VimScreenModel) renderEditor() string {
 	var sb strings.Builder
 	for r, line := range m.engine.Lines {
 		sb.WriteString(fmt.Sprintf("%2d │ ", r+1))
-		
+
 		runes := []rune(line)
 		for c, char := range runes {
 			if r == m.engine.CursorRow && c == m.engine.CursorCol {
@@ -101,12 +101,12 @@ func (m *VimScreenModel) renderEditor() string {
 				sb.WriteString(string(char))
 			}
 		}
-		
+
 		// Handle cursor at the end of line
 		if r == m.engine.CursorRow && m.engine.CursorCol == len(runes) {
 			sb.WriteString(lipgloss.NewStyle().Background(styles.AccentColor).Render(" "))
 		}
-		
+
 		sb.WriteString("\n")
 	}
 
@@ -122,7 +122,7 @@ func (m *VimScreenModel) renderEditor() string {
 func (m *VimScreenModel) renderStatusLine() string {
 	modeStr := "NORMAL"
 	modeStyle := lipgloss.NewStyle().Background(styles.AccentColor).Foreground(styles.BGColor).Padding(0, 1)
-	
+
 	switch m.engine.Mode {
 	case engine.ModeInsert:
 		modeStr = "INSERT"

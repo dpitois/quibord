@@ -6,7 +6,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/yourusername/quibord/quibord-go/internal/ui/styles"
+	"github.com/dpitois/quibord/quibord-go/internal/ui/styles"
 )
 
 type Dashboard struct {
@@ -81,7 +81,7 @@ func (d *Dashboard) View() string {
 	s.WriteString(styles.HelpStyle.Render("[↑/↓/j/k] Navigate  [Enter] Select  [q] Quit"))
 
 	main := styles.MainContainer.Render(s.String())
-	
+
 	// Centering (approximate)
 	return lipgloss.Place(d.width, d.height, lipgloss.Center, lipgloss.Center, main)
 }
