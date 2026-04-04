@@ -20,12 +20,14 @@ type MainModel struct {
 	CurrentScreen Screen
 	Config        *models.Config
 	Progress      *models.UserProgress
-
+	
 	Dashboard *Dashboard
 	Qwerty    *QwertyScreenModel
 	Vim       *VimScreenModel
 	Stats     *StatsScreenModel
-
+	About     *AboutScreenModel
+	ConfigScr *ConfigScreenModel
+	
 	Width  int
 	Height int
 }
@@ -38,7 +40,9 @@ func NewMainModel(cfg *models.Config, progress *models.UserProgress) *MainModel 
 	}
 	m.Dashboard = NewDashboard()
 	m.Stats = NewStatsScreen(progress)
-
+	m.About = NewAboutScreen()
+	m.ConfigScr = NewConfigScreen(cfg)
+	
 	// Default lesson for now
 	defaultLesson := &models.Lesson{
 		Level: 1,
@@ -59,6 +63,20 @@ func (m *MainModel) Init() tea.Cmd {
 
 func (m *MainModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
+	
+	// Handle window resizing for ALL models
+	if msg, ok := msg.(tea.WindowSizeMsg); ok {
+		m.Width = msg.Width
+		m.Height = msg.Height
+		
+		m.Dashboard.Update(msg)
+		m.Qwerty.Update(msg)
+		m.Vim.Update(msg)
+		m.Stats.Update(msg)
+		m.About.Update(msg)
+		m.ConfigScr.Update(msg)
+	}
+
 	switch msg := msg.(type) {
 	case tea.KeyMsg:
 		switch msg.String() {
@@ -74,10 +92,6 @@ func (m *MainModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			}
 		}
-
-	case tea.WindowSizeMsg:
-		m.Width = msg.Width
-		m.Height = msg.Height
 	}
 
 	// Route Update to current screen
@@ -86,7 +100,7 @@ func (m *MainModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		var d tea.Model
 		d, cmd = m.Dashboard.Update(msg)
 		m.Dashboard = d.(*Dashboard)
-
+		
 		// Handle screen transitions from dashboard
 		if m.Dashboard.selectedChoice != "" {
 			switch m.Dashboard.selectedChoice {
@@ -96,6 +110,10 @@ func (m *MainModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.CurrentScreen = VimScreen
 			case "Statistics":
 				m.CurrentScreen = StatsScreen
+			case "About":
+				m.CurrentScreen = AboutScreen
+			case "Configuration":
+				m.CurrentScreen = ConfigScreen
 			case "Quit":
 				return m, tea.Quit
 			}
@@ -114,6 +132,14 @@ func (m *MainModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		var s tea.Model
 		s, cmd = m.Stats.Update(msg)
 		m.Stats = s.(*StatsScreenModel)
+	case AboutScreen:
+		var a tea.Model
+		a, cmd = m.About.Update(msg)
+		m.About = a.(*AboutScreenModel)
+	case ConfigScreen:
+		var c tea.Model
+		c, cmd = m.ConfigScr.Update(msg)
+		m.ConfigScr = c.(*ConfigScreenModel)
 	}
 
 	return m, cmd
@@ -129,6 +155,10 @@ func (m *MainModel) View() string {
 		return m.Vim.View()
 	case StatsScreen:
 		return m.Stats.View()
+	case AboutScreen:
+		return m.About.View()
+	case ConfigScreen:
+		return m.ConfigScr.View()
 	default:
 		return "Screen not implemented yet..."
 	}
